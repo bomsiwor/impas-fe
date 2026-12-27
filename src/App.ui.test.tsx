@@ -66,6 +66,21 @@ describe('tema', () => {
     expect(localStorage.getItem('impas:theme')).toBeNull()
   })
 
+  it('kontrol tema berupa tiga ikon (sistem, terang, gelap) dengan penanda aktif yang bergeser', async () => {
+    const user = userEvent.setup()
+    renderApp(makeServices())
+    const group = screen.getByRole('radiogroup', { name: 'Tema' })
+    const radios = within(group).getAllByRole('radio')
+    expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual(['Sistem', 'Terang', 'Gelap'])
+    expect(radios.every((r) => r.textContent === '' && r.querySelector('svg'))).toBe(true) // hanya ikon
+    const thumb = screen.getByTestId('theme-thumb')
+    expect(thumb.style.transform).toBe('translateX(0%)')
+    await user.click(radios[1])
+    expect(thumb.style.transform).toBe('translateX(100%)')
+    await user.click(radios[2])
+    expect(thumb.style.transform).toBe('translateX(200%)')
+  })
+
   it('tema tersimpan diterapkan saat dibuka dan tidak dianggap sebagai circle', () => {
     localStorage.setItem('impas:theme', 'dark')
     renderApp(makeServices())
