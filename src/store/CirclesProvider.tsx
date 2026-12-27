@@ -85,6 +85,22 @@ export function CirclesProvider({ children }: { children: ReactNode }) {
     setSaved((prev) => (prev.some((s) => s.token === token) ? prev : addSaved(prev, { token })))
   }, [])
 
+  const renameCircle = useCallback(
+    async (token: string, name: string) => {
+      try {
+        const c = await api.renameCircle(token, name)
+        setSummaries((prev) => {
+          const old = prev[token]
+          return old ? { ...prev, [token]: { ...old, name: c.name } } : prev
+        })
+        return null
+      } catch (e) {
+        return messageOf(e)
+      }
+    },
+    [api],
+  )
+
   const forget = useCallback((token: string) => setSaved((prev) => removeSaved(prev, token)), [])
 
   const deleteForEveryone = useCallback(
@@ -111,11 +127,12 @@ export function CirclesProvider({ children }: { children: ReactNode }) {
       createCircle,
       joinCircle,
       rememberCircle,
+      renameCircle,
       forget,
       deleteForEveryone,
       refreshSummaries,
     }),
-    [saved, summaries, loading, loadError, createCircle, joinCircle, rememberCircle, forget, deleteForEveryone, refreshSummaries],
+    [saved, summaries, loading, loadError, createCircle, joinCircle, rememberCircle, renameCircle, forget, deleteForEveryone, refreshSummaries],
   )
 
   return <CirclesContext.Provider value={value}>{children}</CirclesContext.Provider>

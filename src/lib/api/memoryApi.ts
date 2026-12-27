@@ -1,4 +1,4 @@
-import { addEntry, addMember, newId, removeEntry, removeMember, renameMember, updateEntry } from '../circleOps'
+import { addEntry, addMember, newId, removeEntry, removeMember, renameCircle, renameMember, updateEntry } from '../circleOps'
 import type { Circle, EntryDraft } from '../types'
 import { ApiError, type CircleApi, type CircleSummary, type CreatedCircle } from './types'
 
@@ -121,6 +121,7 @@ export function createMemoryApi(
       return out
     },
 
+    renameCircle: (t, name) => mutate(t, (c) => renameCircle(c, name)),
     addMember: (t, name) =>
       mutate(t, (c) => {
         quota(c.members.length, limits.maxMembers, 'anggota')

@@ -13,6 +13,7 @@ export type CirclesContextValue = {
   joinCircle: (linkOrToken: string) => Promise<string | null>
   /** Ingat circle yang dibuka lewat link, setelah server memastikan tokennya valid. */
   rememberCircle: (token: string) => void
+  renameCircle: (token: string, name: string) => Promise<string | null>
   /** Lepas dari daftar perangkat ini saja; data di server tidak berubah. */
   forget: (token: string) => void
   /** Soft delete di server (hanya perangkat dengan token admin). */

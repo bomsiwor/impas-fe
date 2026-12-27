@@ -41,6 +41,7 @@ Semuanya mengembalikan snapshot circle terbaru (`jsonb`) kecuali dinyatakan lain
 | `create_circle(p_name)` | – | Mengembalikan `id`, `access_token`, `admin_token` |
 | `get_circle(p_token)` | akses | Circle + anggota + catatan yang belum dihapus |
 | `list_circles(p_tokens text[])` | akses | Ringkasan: nama dan jumlah anggota per token yang valid |
+| `rename_circle` (migrasi `0003`) | akses | Siapa pun yang punya link; nama 1–80 karakter; dihitung dalam batas tulis per circle |
 | `add_member`, `rename_member`, `remove_member` | akses | `remove_member` ditolak jika masih dipakai catatan |
 | `add_entry`, `update_entry`, `remove_entry` | akses | Validasi server mengulang aturan klien |
 | `delete_circle(p_admin_token)` | admin | Soft delete; mengembalikan `void` |

@@ -70,6 +70,19 @@ export function runContract(label: string, make: () => CircleApi, opts: { skip?:
       expect(list[0].name).toBe('contract-test')
     })
 
+    it('ubah nama circle: tersimpan, kosong dan terlalu panjang ditolak', async () => {
+      const { token } = await withMembers('Ani')
+      const renamed = await api.renameCircle(token, '  Geng Baru ')
+      expect(renamed.name).toBe('Geng Baru')
+      expect((await api.getCircle(token)).name).toBe('Geng Baru')
+      expect(renamed.members).toHaveLength(1)
+      await rejects(api.renameCircle(token, '  '), 'invalid', 'wajib')
+      await rejects(api.renameCircle(token, 'x'.repeat(81)), 'invalid', 'terlalu panjang')
+      await rejects(api.renameCircle('token-palsu', 'Apa saja'), 'not_found')
+      const list = await api.listCircles([token])
+      expect(list[0].name).toBe('Geng Baru')
+    })
+
     it('anggota: tambah, nama duplikat/kosong ditolak, ubah nama', async () => {
       const { token, snap } = await withMembers('Ani')
       expect(snap.members.map((m) => m.name)).toEqual(['Ani'])

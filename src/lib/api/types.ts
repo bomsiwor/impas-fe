@@ -22,6 +22,7 @@ export interface CircleApi {
   createCircle(name: string): Promise<CreatedCircle>
   getCircle(token: string): Promise<Circle>
   listCircles(tokens: string[]): Promise<CircleSummary[]>
+  renameCircle(token: string, name: string): Promise<Circle>
   addMember(token: string, name: string): Promise<Circle>
   renameMember(token: string, memberId: string, name: string): Promise<Circle>
   removeMember(token: string, memberId: string): Promise<Circle>

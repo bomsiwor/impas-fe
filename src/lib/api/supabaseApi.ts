@@ -33,6 +33,7 @@ export function createSupabaseApi(client: SupabaseClient): CircleApi {
     createCircle: (name) => rpc<CreatedCircle>('create_circle', { p_name: name }),
     getCircle: (token) => rpc<Circle>('get_circle', { p_token: token }),
     listCircles: (tokens) => rpc<CircleSummary[]>('list_circles', { p_tokens: tokens }),
+    renameCircle: (token, name) => rpc<Circle>('rename_circle', { p_token: token, p_name: name }),
     addMember: (token, name) => rpc<Circle>('add_member', { p_token: token, p_name: name }),
     renameMember: (token, memberId, name) =>
       rpc<Circle>('rename_member', { p_token: token, p_member_id: memberId, p_name: name }),

@@ -9,8 +9,8 @@ dan perubahan dari anggota lain muncul hampir seketika (Supabase Realtime).
 
 ## Setup
 
-1. Jalankan migrasi berurutan di project Supabase: `supabase/migrations/0001_init.sql`, lalu
-   `0002_rate_limits.sql` (SQL Editor → tempel isinya → Run, atau `supabase db push`).
+1. Jalankan migrasi berurutan di project Supabase: `supabase/migrations/0001_init.sql`,
+   `0002_rate_limits.sql`, lalu `0003_rename_circle.sql` (SQL Editor → tempel isinya → Run, atau `supabase db push`).
 2. Salin `.env.example` ke `.env.local`, isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`
    (Project Settings → API).
 3. `bun install && bun dev`

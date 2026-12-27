@@ -122,7 +122,7 @@ describe('daftar circle', () => {
     renderApp(s)
     expect(screen.queryByRole('menuitem')).toBeNull() // tersembunyi sampai dibuka
     await user.click(await screen.findByRole('button', { name: 'Menu Geng Kantor' }))
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Keluarkan dari daftar'])
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Ubah nama', 'Keluarkan dari daftar'])
 
     await user.click(screen.getByRole('menuitem', { name: 'Keluarkan dari daftar' }))
     const dialog = screen.getByRole('dialog', { name: 'Keluarkan dari daftar?' })
@@ -137,6 +137,28 @@ describe('daftar circle', () => {
     expect((await s.api.getCircle(c.token)).name).toBe('Geng Kantor') // data di server utuh
   })
 
+  it('ubah nama circle lewat menu: terisi nama lama, validasi, tersimpan di server, bisa dari pemegang link biasa', async () => {
+    const user = userEvent.setup()
+    const s = makeServices()
+    const c = await seedCircle(s, { admin: false })
+    renderApp(s)
+    await user.click(await screen.findByRole('button', { name: 'Menu Geng Kantor' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Ubah nama' }))
+    const dialog = screen.getByRole('dialog', { name: 'Ubah nama circle' })
+    const input = within(dialog).getByLabelText('Nama circle') as HTMLInputElement
+    expect(input.value).toBe('Geng Kantor')
+
+    await user.clear(input)
+    await user.click(within(dialog).getByRole('button', { name: 'Simpan' }))
+    expect(await within(dialog).findByRole('alert')).toHaveProperty('textContent', 'Nama circle wajib diisi')
+
+    await user.type(input, 'Geng Baru')
+    await user.click(within(dialog).getByRole('button', { name: 'Simpan' }))
+    expect(await screen.findByRole('button', { name: /^Geng Baru/ })).toBeTruthy()
+    expect(await screen.findByText('Nama circle diubah menjadi "Geng Baru"')).toBeTruthy()
+    expect((await s.api.getCircle(c.token)).name).toBe('Geng Baru')
+  })
+
   it('pembuat bisa menghapus untuk semua orang (soft delete di server) lewat modal konfirmasi', async () => {
     const user = userEvent.setup()
     const s = makeServices()
@@ -144,6 +166,7 @@ describe('daftar circle', () => {
     renderApp(s)
     await user.click(await screen.findByRole('button', { name: 'Menu Geng Kantor' }))
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
+      'Ubah nama',
       'Keluarkan dari daftar',
       'Hapus untuk semua orang',
     ])

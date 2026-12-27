@@ -19,17 +19,18 @@ function PlusIcon() {
 
 /** Dialog satu field (nama circle / link circle) dengan status menyimpan dan error inline. */
 function SingleFieldDialog({
-  title, label, placeholder, submitLabel, onSubmit, onClose,
+  title, label, placeholder, submitLabel, initialValue = '', onSubmit, onClose,
 }: {
   title: string
   label: string
   placeholder: string
   submitLabel: string
+  initialValue?: string
   /** Mengembalikan pesan error, atau null jika berhasil (dialog ditutup). */
   onSubmit: (value: string) => Promise<string | null>
   onClose: () => void
 }) {
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState(initialValue)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
@@ -67,10 +68,10 @@ function SingleFieldDialog({
   )
 }
 
-type Pending = { kind: 'forget' | 'delete'; token: string; name: string }
+type Pending = { kind: 'forget' | 'delete' | 'rename'; token: string; name: string }
 
 export function CircleList() {
-  const { saved, summaries, loading, loadError, createCircle, joinCircle, forget, deleteForEveryone, refreshSummaries } =
+  const { saved, summaries, loading, loadError, createCircle, joinCircle, renameCircle, forget, deleteForEveryone, refreshSummaries } =
     useCircles()
   const toast = useToast()
   const [dialog, setDialog] = useState<'create' | 'join' | null>(null)
@@ -94,6 +95,7 @@ export function CircleList() {
   )
 
   const menuFor = (token: string, name: string, adminToken?: string): RowMenuItem[] => [
+    { label: 'Ubah nama', onSelect: () => setPending({ kind: 'rename', token, name }) },
     { label: 'Keluarkan dari daftar', onSelect: () => setPending({ kind: 'forget', token, name }) },
     ...(adminToken
       ? [{ label: 'Hapus untuk semua orang', danger: true, onSelect: () => setPending({ kind: 'delete', token, name }) }]
@@ -158,6 +160,17 @@ export function CircleList() {
           onSubmit={async (input) => {
             const err = await joinCircle(input)
             if (!err) toast.success('Berhasil bergabung ke circle')
+            return err
+          }}
+        />
+      )}
+      {pending?.kind === 'rename' && (
+        <SingleFieldDialog
+          title="Ubah nama circle" label="Nama circle" placeholder="mis. Geng Kantor" submitLabel="Simpan"
+          initialValue={pending.name} onClose={() => setPending(null)}
+          onSubmit={async (name) => {
+            const err = await renameCircle(pending.token, name)
+            if (!err) toast.success(`Nama circle diubah menjadi "${name.trim()}"`)
             return err
           }}
         />

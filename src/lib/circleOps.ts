@@ -7,6 +7,13 @@ export function newCircle(name: string): Circle {
   return { id: newId(), name: name.trim(), members: [], entries: [] }
 }
 
+export function renameCircle(c: Circle, name: string): Circle {
+  const trimmed = name.trim()
+  if (!trimmed) throw new Error('Nama circle wajib diisi')
+  if (trimmed.length > 80) throw new Error('Nama circle terlalu panjang')
+  return { ...c, name: trimmed }
+}
+
 function checkName(c: Circle, name: string, selfId?: string): string {
   const trimmed = name.trim()
   if (!trimmed) throw new Error('Nama anggota wajib diisi')
