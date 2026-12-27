@@ -224,7 +224,7 @@ describe('App', () => {
     await user.type(within(dialog).getByLabelText('Keterangan'), 'Kopi')
     await user.click(within(dialog).getByRole('button', { name: 'Simpan' }))
 
-    await user.click(screen.getByRole('button', { name: 'anggota' }))
+    await user.click(screen.getByRole('tab', { name: 'Anggota' }))
     await user.click(screen.getByRole('button', { name: 'Menu Ani' }))
     await user.click(screen.getByRole('menuitem', { name: 'Hapus' }))
     expect(screen.getByRole('alert').textContent).toContain('tidak bisa dihapus')
@@ -233,7 +233,7 @@ describe('App', () => {
   it('menambah anggota lewat modal: validasi inline lalu toast sukses', async () => {
     const user = userEvent.setup()
     await openCircle(user)
-    await user.click(screen.getByRole('button', { name: 'anggota' }))
+    await user.click(screen.getByRole('tab', { name: 'Anggota' }))
     expect(screen.queryByLabelText('Nama anggota')).toBeNull() // tidak ada form inline
 
     await user.click(screen.getByRole('button', { name: 'Tambah anggota' }))
@@ -256,7 +256,7 @@ describe('App', () => {
   it('hapus anggota tanpa catatan butuh konfirmasi lewat modal', async () => {
     const user = userEvent.setup()
     await openCircle(user)
-    await user.click(screen.getByRole('button', { name: 'anggota' }))
+    await user.click(screen.getByRole('tab', { name: 'Anggota' }))
 
     await user.click(screen.getByRole('button', { name: 'Menu Citra' }))
     await user.click(screen.getByRole('menuitem', { name: 'Hapus' }))
@@ -324,7 +324,7 @@ describe('App', () => {
   it('ubah nama anggota lewat menu tiga titik', async () => {
     const user = userEvent.setup()
     await openCircle(user)
-    await user.click(screen.getByRole('button', { name: 'anggota' }))
+    await user.click(screen.getByRole('tab', { name: 'Anggota' }))
     expect(screen.queryByRole('menuitem')).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Menu Ani' }))
@@ -374,7 +374,7 @@ describe('App', () => {
     await openCircle(user)
     expect(screen.queryByRole('button', { name: /Lihat semua riwayat/ })).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'riwayat' }))
+    await user.click(screen.getByRole('tab', { name: 'Riwayat' }))
     await user.click(screen.getByRole('button', { name: 'Tambah catatan' }))
     const dialog = screen.getByRole('dialog', { name: 'Tambah catatan' })
     await pick(user, dialog, 'Peminjam (yang berhutang)', 'Ani')
@@ -385,5 +385,44 @@ describe('App', () => {
 
     expect(screen.getByText(/^Parkir ·/)).toBeTruthy()
     expect(screen.getByText('Catatan ditambahkan')).toBeTruthy()
+  })
+
+  it('menampilkan watermark di footer', () => {
+    render(<App />)
+    expect(within(screen.getByRole('contentinfo')).getByText('Created by Bomsiwor')).toBeTruthy()
+  })
+
+  it('tab geser: ARIA, arah slide sesuai urutan, dan navigasi keyboard', async () => {
+    const user = userEvent.setup()
+    await openCircle(user)
+    const tablist = screen.getByRole('tablist')
+    const tab = (name: string) => within(tablist).getByRole('tab', { name })
+    const selected = () =>
+      within(tablist).getAllByRole('tab').find((t) => t.getAttribute('aria-selected') === 'true')?.textContent
+
+    expect(selected()).toBe('Ringkasan')
+    expect(screen.getByTestId('tab-indicator')).toBeTruthy()
+    expect(screen.getByRole('tabpanel').className).not.toContain('animate-slide') // tanpa animasi saat pertama tampil
+
+    await user.click(tab('Riwayat')) // maju → konten masuk dari kanan
+    expect(selected()).toBe('Riwayat')
+    expect(screen.getByRole('tabpanel').className).toContain('animate-slide-in-right')
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(tab('Riwayat').id)
+
+    await user.click(tab('Ringkasan')) // mundur → dari kiri
+    expect(screen.getByRole('tabpanel').className).toContain('animate-slide-in-left')
+
+    tab('Ringkasan').focus()
+    await user.keyboard('{ArrowRight}')
+    expect(selected()).toBe('Riwayat')
+    expect(document.activeElement).toBe(tab('Riwayat'))
+    await user.keyboard('{End}')
+    expect(selected()).toBe('Anggota')
+    await user.keyboard('{ArrowRight}') // berputar ke awal
+    expect(selected()).toBe('Ringkasan')
+    await user.keyboard('{ArrowLeft}') // berputar ke akhir
+    expect(selected()).toBe('Anggota')
+    await user.keyboard('{Home}')
+    expect(selected()).toBe('Ringkasan')
   })
 })

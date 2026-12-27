@@ -12,7 +12,7 @@ function Shell() {
   const [selected, setSelected] = useState<string | null>(null)
 
   return (
-    <div className="mx-auto min-h-screen max-w-2xl px-4 py-8">
+    <div className="mx-auto flex min-h-screen max-w-2xl flex-col px-4 py-8">
       <AmbientBackground />
       <header className="mb-6 flex items-start justify-between gap-4">
         <div>
@@ -21,10 +21,13 @@ function Shell() {
         </div>
         <ThemeToggle />
       </header>
-      {errors.map((e) => (
-        <p key={e} role="alert" className="mb-3 rounded-lg bg-red-50 dark:bg-red-950 px-3 py-2 text-sm text-red-700 dark:text-red-300">{e}</p>
-      ))}
-      {selected ? <CircleDetail circleId={selected} onBack={() => setSelected(null)} /> : <CircleList onSelect={setSelected} />}
+      <main className="flex-1">
+        {errors.map((e) => (
+          <p key={e} role="alert" className="mb-3 rounded-lg bg-red-50 dark:bg-red-950 px-3 py-2 text-sm text-red-700 dark:text-red-300">{e}</p>
+        ))}
+        {selected ? <CircleDetail circleId={selected} onBack={() => setSelected(null)} /> : <CircleList onSelect={setSelected} />}
+      </main>
+      <footer className="mt-12 text-center text-xs text-slate-400">Created by Bomsiwor</footer>
     </div>
   )
 }

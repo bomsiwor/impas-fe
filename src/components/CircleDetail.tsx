@@ -12,8 +12,15 @@ import { MemberManager } from './MemberManager'
 import { Modal } from './Modal'
 import { PayDialog } from './PayDialog'
 import { SettlementTable } from './SettlementTable'
+import { SlidingTabs, type TabItem } from './SlidingTabs'
 
 type Tab = 'ringkasan' | 'riwayat' | 'anggota'
+
+const TABS: TabItem<Tab>[] = [
+  { id: 'ringkasan', label: 'Ringkasan' },
+  { id: 'riwayat', label: 'Riwayat' },
+  { id: 'anggota', label: 'Anggota' },
+]
 
 const SUMMARY_ENTRY_LIMIT = 5
 
@@ -70,17 +77,7 @@ export function CircleDetail({ circleId, onBack }: { circleId: string; onBack: (
       <button onClick={onBack} className="mb-2 text-sm text-indigo-600 dark:text-indigo-400 hover:underline">← Semua circle</button>
       <h2 className="mb-4 text-xl font-semibold text-slate-900">{circle.name}</h2>
 
-      <div className="mb-6 flex gap-2 border-b border-slate-200">
-        {(['ringkasan', 'riwayat', 'anggota'] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium capitalize ${
-              tab === t ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-slate-500'
-            }`}>
-            {t}
-          </button>
-        ))}
-      </div>
-
+      <SlidingTabs tabs={TABS} value={tab} onChange={setTab}>
       {tab === 'anggota' && <MemberManager circle={circle} />}
 
       {tab === 'riwayat' && (
@@ -123,6 +120,7 @@ export function CircleDetail({ circleId, onBack }: { circleId: string; onBack: (
           </div>
         </div>
       )}
+      </SlidingTabs>
 
       {form && (
         <Modal title={form.entry ? 'Edit catatan' : 'Tambah catatan'} onClose={() => setForm(null)}>
