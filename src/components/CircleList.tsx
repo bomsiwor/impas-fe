@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useCircles } from '../store/useCircles'
+import { useToast } from '../store/useToast'
+import { ConfirmDialog } from './ConfirmDialog'
 import { Field, inputClass } from './Field'
 import { Modal } from './Modal'
 
 function CreateCircleDialog({ onClose }: { onClose: () => void }) {
   const { createCircle } = useCircles()
+  const toast = useToast()
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
 
@@ -12,7 +15,10 @@ function CreateCircleDialog({ onClose }: { onClose: () => void }) {
     e.preventDefault()
     const err = createCircle(name)
     if (err) setError(err)
-    else onClose()
+    else {
+      toast.success(`Circle "${name.trim()}" dibuat`)
+      onClose()
+    }
   }
 
   return (
@@ -91,7 +97,9 @@ function RowMenu({ label, onDelete }: { label: string; onDelete: () => void }) {
 
 export function CircleList({ onSelect }: { onSelect: (id: string) => void }) {
   const { circles, deleteCircle } = useCircles()
+  const toast = useToast()
   const [creating, setCreating] = useState(false)
+  const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
 
   return (
     <section>
@@ -113,9 +121,7 @@ export function CircleList({ onSelect }: { onSelect: (id: string) => void }) {
               </button>
               <RowMenu
                 label={c.name}
-                onDelete={() =>
-                  window.confirm(`Hapus circle "${c.name}" beserta semua catatannya?`) && deleteCircle(c.id)
-                }
+                onDelete={() => setDeleting({ id: c.id, name: c.name })}
               />
             </li>
           ))}
@@ -123,6 +129,19 @@ export function CircleList({ onSelect }: { onSelect: (id: string) => void }) {
       )}
 
       {creating && <CreateCircleDialog onClose={() => setCreating(false)} />}
+      {deleting && (
+        <ConfirmDialog
+          title="Hapus circle?"
+          message={`Circle "${deleting.name}" beserta semua anggota dan catatannya akan dihapus permanen.`}
+          onClose={() => setDeleting(null)}
+          onConfirm={() => {
+            const err = deleteCircle(deleting.id)
+            if (err) toast.error(err)
+            else toast.success(`Circle "${deleting.name}" dihapus`)
+            setDeleting(null)
+          }}
+        />
+      )}
     </section>
   )
 }

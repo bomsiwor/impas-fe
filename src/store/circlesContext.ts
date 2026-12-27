@@ -6,7 +6,8 @@ export type CirclesContextValue = {
   errors: string[]
   /** Mengembalikan pesan error, atau null jika berhasil. */
   createCircle: (name: string) => string | null
-  deleteCircle: (id: string) => void
+  /** Mengembalikan pesan error, atau null jika berhasil. */
+  deleteCircle: (id: string) => string | null
   /** Terapkan operasi murni ke satu circle lalu simpan. Mengembalikan pesan error atau null. */
   update: (id: string, fn: (c: Circle) => Circle) => string | null
 }

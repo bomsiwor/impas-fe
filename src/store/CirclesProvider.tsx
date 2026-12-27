@@ -38,8 +38,10 @@ export function CirclesProvider({ children }: { children: ReactNode }) {
     try {
       removeCircle(id)
       setCircles((prev) => prev.filter((c) => c.id !== id))
+      return null
     } catch {
       setStorageError(STORAGE_FAIL)
+      return STORAGE_FAIL
     }
   }, [])
 

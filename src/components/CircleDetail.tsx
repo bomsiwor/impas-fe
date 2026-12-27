@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { addEntry, removeEntry, updateEntry } from '../lib/circleOps'
 import { computeBalances, settle } from '../lib/ledger'
-import type { Entry, EntryDraft, Transfer } from '../lib/types'
+import type { Circle, Entry, EntryDraft, Transfer } from '../lib/types'
 import { useCircles } from '../store/useCircles'
+import { useToast } from '../store/useToast'
 import { BalanceBars } from './BalanceBars'
+import { ConfirmDialog } from './ConfirmDialog'
 import { EntryForm } from './EntryForm'
 import { EntryList } from './EntryList'
 import { MemberManager } from './MemberManager'
@@ -15,10 +17,12 @@ type Tab = 'ringkasan' | 'anggota'
 
 export function CircleDetail({ circleId, onBack }: { circleId: string; onBack: () => void }) {
   const { circles, update } = useCircles()
+  const toast = useToast()
   const circle = circles.find((c) => c.id === circleId)
   const [tab, setTab] = useState<Tab>('ringkasan')
   const [form, setForm] = useState<{ entry?: Entry } | null>(null)
   const [paying, setPaying] = useState<Transfer | null>(null)
+  const [removing, setRemoving] = useState<Entry | null>(null)
 
   const names = useMemo(
     () => Object.fromEntries((circle?.members ?? []).map((m) => [m.id, m.name])),
@@ -32,11 +36,21 @@ export function CircleDetail({ circleId, onBack }: { circleId: string; onBack: (
 
   if (!circle) return null
   const nameOf = (id: string) => names[id] ?? '?'
+  const run = (fn: (c: Circle) => Circle, okMessage: string) => {
+    const err = update(circle.id, fn)
+    if (!err) toast.success(okMessage)
+    return err
+  }
   const save = (draft: EntryDraft) =>
-    update(circle.id, (c) => (form?.entry ? updateEntry(c, form.entry.id, draft) : addEntry(c, draft)))
-  const pay = (draft: EntryDraft) => update(circle.id, (c) => addEntry(c, draft))
-  const remove = (e: Entry) => {
-    if (window.confirm('Hapus catatan ini?')) update(circle.id, (c) => removeEntry(c, e.id))
+    run(
+      (c) => (form?.entry ? updateEntry(c, form.entry.id, draft) : addEntry(c, draft)),
+      form?.entry ? 'Catatan diperbarui' : 'Catatan ditambahkan',
+    )
+  const pay = (draft: EntryDraft) => run((c) => addEntry(c, draft), 'Pelunasan dicatat')
+  const confirmRemove = (e: Entry) => {
+    const err = run((c) => removeEntry(c, e.id), 'Catatan dihapus')
+    if (err) toast.error(err)
+    setRemoving(null)
   }
   const canAdd = circle.members.length >= 2
 
@@ -81,7 +95,7 @@ export function CircleDetail({ circleId, onBack }: { circleId: string; onBack: (
             {!canAdd && (
               <p className="mb-3 text-sm text-slate-500">Tambahkan minimal 2 anggota di tab Anggota dulu.</p>
             )}
-            <EntryList entries={circle.entries} nameOf={nameOf} onEdit={(e) => setForm({ entry: e })} onRemove={remove} />
+            <EntryList entries={circle.entries} nameOf={nameOf} onEdit={(e) => setForm({ entry: e })} onRemove={setRemoving} />
           </div>
         </div>
       )}
@@ -90,6 +104,14 @@ export function CircleDetail({ circleId, onBack }: { circleId: string; onBack: (
         <Modal title={form.entry ? 'Edit catatan' : 'Tambah catatan'} onClose={() => setForm(null)}>
           <EntryForm circle={circle} initial={form.entry} onSubmit={save} onClose={() => setForm(null)} />
         </Modal>
+      )}
+      {removing && (
+        <ConfirmDialog
+          title="Hapus catatan?"
+          message={`Catatan "${removing.note}" akan dihapus dan saldo dihitung ulang.`}
+          onClose={() => setRemoving(null)}
+          onConfirm={() => confirmRemove(removing)}
+        />
       )}
       {paying && (
         <PayDialog transfer={paying} nameOf={nameOf} onSubmit={pay} onClose={() => setPaying(null)} />

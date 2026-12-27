@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CircleDetail } from './components/CircleDetail'
 import { CircleList } from './components/CircleList'
+import { ToastProvider } from './components/ToastProvider'
 import { CirclesProvider } from './store/CirclesProvider'
 import { useCircles } from './store/useCircles'
 
@@ -24,8 +25,10 @@ function Shell() {
 
 export default function App() {
   return (
-    <CirclesProvider>
-      <Shell />
-    </CirclesProvider>
+    <ToastProvider>
+      <CirclesProvider>
+        <Shell />
+      </CirclesProvider>
+    </ToastProvider>
   )
 }

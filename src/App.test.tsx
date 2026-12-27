@@ -54,6 +54,7 @@ describe('App', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Simpan' }))
 
     expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('Catatan ditambahkan')
     const table = screen.getByRole('table')
     expect(within(table).getByText('Ani')).toBeTruthy()
     expect(within(table).getByText('Budi')).toBeTruthy()
@@ -65,8 +66,9 @@ describe('App', () => {
     await user.click(within(pay).getByRole('button', { name: 'Simpan pelunasan' }))
 
     expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getByText('Pelunasan dicatat')).toBeTruthy()
     expect(screen.getByText('Semua sudah impas.')).toBeTruthy()
-    expect(screen.getByText(/Pelunasan/)).toBeTruthy()
+    expect(screen.getByText(/^Pelunasan ·/)).toBeTruthy()
     expect(screen.getByText(/Ani melunasi .* ke Budi/)).toBeTruthy()
     expect(screen.getAllByRole('button', { name: 'Edit' })).toHaveLength(1) // hanya catatan hutang asli yang bisa diedit
   })
@@ -145,17 +147,21 @@ describe('App', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Simpan' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('button', { name: /^Kos Putra/ })).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toContain('Circle "Kos Putra" dibuat')
   })
 
-  it('hapus circle tersembunyi di menu tiga titik dan butuh konfirmasi', async () => {
+  it('hapus circle tersembunyi di menu tiga titik dan butuh konfirmasi lewat modal', async () => {
     const user = userEvent.setup()
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    const confirm = vi.spyOn(window, 'confirm')
     render(<App />)
     expect(screen.queryByRole('menuitem', { name: 'Hapus' })).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Menu Geng Kantor' }))
     await user.click(screen.getByRole('menuitem', { name: 'Hapus' }))
-    expect(confirm).toHaveBeenCalledTimes(1)
+    let dialog = screen.getByRole('dialog', { name: 'Hapus circle?' })
+    expect(dialog.textContent).toContain('Geng Kantor')
+    await user.click(within(dialog).getByRole('button', { name: 'Batal' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('button', { name: /^Geng Kantor/ })).toBeTruthy() // dibatalkan
 
     await user.click(screen.getByRole('button', { name: 'Menu Geng Kantor' }))
@@ -164,7 +170,93 @@ describe('App', () => {
 
     await user.click(screen.getByRole('button', { name: 'Menu Geng Kantor' }))
     await user.click(screen.getByRole('menuitem', { name: 'Hapus' }))
+    dialog = screen.getByRole('dialog', { name: 'Hapus circle?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Hapus' }))
     expect(screen.queryByRole('button', { name: /^Geng Kantor/ })).toBeNull()
     expect(localStorage.getItem('impas:v1:circle:c1')).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('Circle "Geng Kantor" dihapus')
+    expect(confirm).not.toHaveBeenCalled() // tidak memakai dialog bawaan browser
+  })
+
+  it('hapus catatan memakai modal konfirmasi', async () => {
+    const user = userEvent.setup()
+    const confirm = vi.spyOn(window, 'confirm')
+    await openCircle(user)
+    await user.click(screen.getByRole('button', { name: 'Tambah catatan' }))
+    const form = screen.getByRole('dialog')
+    await pick(user, form, 'Peminjam (yang berhutang)', 'Ani')
+    await pick(user, form, 'Pemberi pinjaman (yang dipiutangi)', 'Budi')
+    await user.type(within(form).getByLabelText('Jumlah'), '1000')
+    await user.type(within(form).getByLabelText('Keterangan'), 'Kopi')
+    await user.click(within(form).getByRole('button', { name: 'Simpan' }))
+
+    await user.click(screen.getByRole('button', { name: 'Hapus' }))
+    let dialog = screen.getByRole('dialog', { name: 'Hapus catatan?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Batal' }))
+    expect(screen.getByRole('table')).toBeTruthy() // masih ada
+
+    await user.click(screen.getByRole('button', { name: 'Hapus' }))
+    dialog = screen.getByRole('dialog', { name: 'Hapus catatan?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Hapus' }))
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getByText('Catatan dihapus')).toBeTruthy()
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it('menampilkan toast error saat menghapus anggota yang punya catatan', async () => {
+    const user = userEvent.setup()
+    await openCircle(user)
+    await user.click(screen.getByRole('button', { name: 'Tambah catatan' }))
+    const dialog = screen.getByRole('dialog')
+    await pick(user, dialog, 'Peminjam (yang berhutang)', 'Ani')
+    await pick(user, dialog, 'Pemberi pinjaman (yang dipiutangi)', 'Budi')
+    await user.type(within(dialog).getByLabelText('Jumlah'), '1000')
+    await user.type(within(dialog).getByLabelText('Keterangan'), 'Kopi')
+    await user.click(within(dialog).getByRole('button', { name: 'Simpan' }))
+
+    await user.click(screen.getByRole('button', { name: 'anggota' }))
+    await user.click(screen.getAllByRole('button', { name: 'Hapus' })[0]) // Ani
+    expect(screen.getByRole('alert').textContent).toContain('tidak bisa dihapus')
+  })
+
+  it('menambah anggota lewat modal: validasi inline lalu toast sukses', async () => {
+    const user = userEvent.setup()
+    await openCircle(user)
+    await user.click(screen.getByRole('button', { name: 'anggota' }))
+    expect(screen.queryByLabelText('Nama anggota')).toBeNull() // tidak ada form inline
+
+    await user.click(screen.getByRole('button', { name: 'Tambah anggota' }))
+    const dialog = screen.getByRole('dialog', { name: 'Tambah anggota' })
+    await user.click(within(dialog).getByRole('button', { name: 'Simpan' }))
+    expect(within(dialog).getByRole('alert').textContent).toMatch(/wajib/)
+
+    await user.type(within(dialog).getByLabelText('Nama anggota'), 'ani')
+    await user.click(within(dialog).getByRole('button', { name: 'Simpan' }))
+    expect(within(dialog).getByRole('alert').textContent).toMatch(/sudah ada/)
+
+    await user.clear(within(dialog).getByLabelText('Nama anggota'))
+    await user.type(within(dialog).getByLabelText('Nama anggota'), 'Dedi')
+    await user.click(within(dialog).getByRole('button', { name: 'Simpan' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByText('Dedi')).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toContain('Anggota "Dedi" ditambahkan')
+  })
+
+  it('hapus anggota tanpa catatan butuh konfirmasi lewat modal', async () => {
+    const user = userEvent.setup()
+    await openCircle(user)
+    await user.click(screen.getByRole('button', { name: 'anggota' }))
+
+    await user.click(screen.getAllByRole('button', { name: 'Hapus' })[2]) // Citra
+    let dialog = screen.getByRole('dialog', { name: 'Hapus anggota?' })
+    expect(dialog.textContent).toContain('Citra')
+    await user.click(within(dialog).getByRole('button', { name: 'Batal' }))
+    expect(screen.getByText('Citra')).toBeTruthy()
+
+    await user.click(screen.getAllByRole('button', { name: 'Hapus' })[2])
+    dialog = screen.getByRole('dialog', { name: 'Hapus anggota?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Hapus' }))
+    expect(screen.queryByText('Citra')).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('Anggota "Citra" dihapus')
   })
 })
