@@ -1,5 +1,7 @@
 # Impas — Desain
 
+> **Diperbarui:** bagian penyimpanan ("lokal saja") digantikan oleh [spec Supabase](./2026-12-27-impas-supabase-design.md). Model catatan, alur hitung, dan UI di bawah tetap berlaku.
+
 Aplikasi web untuk mencatat dan menyederhanakan (debt simplification) hutang dalam sebuah circle pertemanan. Hasil akhirnya adalah urutan pembayaran minimum: "siapa bayar siapa, berapa".
 
 ## Keputusan
