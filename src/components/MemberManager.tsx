@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { addMember, isMemberUsed, removeMember, renameMember } from '../lib/circleOps'
+import { isMemberUsed } from '../lib/circleOps'
 import type { Circle, Member } from '../lib/types'
-import { useCircles } from '../store/useCircles'
+import { useCircleSessionContext } from '../store/useCircleSessionContext'
 import { useToast } from '../store/useToast'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Field, inputClass } from './Field'
@@ -9,19 +9,26 @@ import { Modal } from './Modal'
 import { RowMenu } from './RowMenu'
 
 function MemberRow({ circle, member }: { circle: Circle; member: Member }) {
-  const { update } = useCircles()
+  const { actions } = useCircleSessionContext()
   const toast = useToast()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(member.name)
   const [confirming, setConfirming] = useState(false)
+  const [saving, setSaving] = useState(false)
 
-  const run = (fn: (c: Circle) => Circle, okMessage: string, onOk?: () => void) => {
-    const err = update(circle.id, fn)
+  const run = async (call: () => Promise<string | null>, okMessage: string, onOk?: () => void) => {
+    const err = await call()
     if (err) toast.error(err)
     else {
       toast.success(okMessage)
       onOk?.()
     }
+  }
+
+  const rename = async () => {
+    setSaving(true)
+    await run(() => actions.renameMember(member.id, name), 'Nama anggota diubah', () => setEditing(false))
+    setSaving(false)
   }
 
   return (
@@ -34,11 +41,10 @@ function MemberRow({ circle, member }: { circle: Circle; member: Member }) {
       <div className="flex shrink-0 gap-2">
         {editing ? (
           <>
-            <button className="text-indigo-600 dark:text-indigo-400 hover:underline"
-              onClick={() => run((c) => renameMember(c, member.id, name), 'Nama anggota diubah', () => setEditing(false))}>
-              Simpan nama
+            <button disabled={saving} className="text-indigo-600 hover:underline disabled:opacity-50 dark:text-indigo-400" onClick={rename}>
+              {saving ? 'Menyimpan…' : 'Simpan nama'}
             </button>
-            <button className="text-slate-500 hover:underline" onClick={() => { setEditing(false); setName(member.name) }}>
+            <button disabled={saving} className="text-slate-500 hover:underline" onClick={() => { setEditing(false); setName(member.name) }}>
               Batal
             </button>
           </>
@@ -53,7 +59,7 @@ function MemberRow({ circle, member }: { circle: Circle; member: Member }) {
                 // Anggota yang sudah punya catatan tidak bisa dihapus: beri tahu langsung, tanpa konfirmasi.
                 onSelect: () =>
                   isMemberUsed(circle, member.id)
-                    ? run((c) => removeMember(c, member.id), '')
+                    ? toast.error('Anggota sudah punya catatan, tidak bisa dihapus')
                     : setConfirming(true),
               },
             ]}
@@ -65,8 +71,8 @@ function MemberRow({ circle, member }: { circle: Circle; member: Member }) {
           title="Hapus anggota?"
           message={`Anggota "${member.name}" akan dihapus dari circle ini.`}
           onClose={() => setConfirming(false)}
-          onConfirm={() => {
-            run((c) => removeMember(c, member.id), `Anggota "${member.name}" dihapus`)
+          onConfirm={async () => {
+            await run(() => actions.removeMember(member.id), `Anggota "${member.name}" dihapus`)
             setConfirming(false)
           }}
         />
@@ -75,17 +81,21 @@ function MemberRow({ circle, member }: { circle: Circle; member: Member }) {
   )
 }
 
-function AddMemberDialog({ circle, onClose }: { circle: Circle; onClose: () => void }) {
-  const { update } = useCircles()
+function AddMemberDialog({ onClose }: { onClose: () => void }) {
+  const { actions } = useCircleSessionContext()
   const toast = useToast()
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
-    const err = update(circle.id, (c) => addMember(c, name))
-    if (err) setError(err)
-    else {
+    setPending(true)
+    const err = await actions.addMember(name)
+    if (err) {
+      setError(err)
+      setPending(false)
+    } else {
       toast.success(`Anggota "${name.trim()}" ditambahkan`)
       onClose()
     }
@@ -105,8 +115,9 @@ function AddMemberDialog({ circle, onClose }: { circle: Circle; onClose: () => v
           <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">
             Batal
           </button>
-          <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
-            Simpan
+          <button type="submit" disabled={pending}
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
+            {pending ? 'Menyimpan…' : 'Simpan'}
           </button>
         </div>
       </form>
@@ -130,7 +141,7 @@ export function MemberManager({ circle }: { circle: Circle }) {
           {circle.members.map((m) => <MemberRow key={m.id} circle={circle} member={m} />)}
         </ul>
       )}
-      {adding && <AddMemberDialog circle={circle} onClose={() => setAdding(false)} />}
+      {adding && <AddMemberDialog onClose={() => setAdding(false)} />}
     </div>
   )
 }

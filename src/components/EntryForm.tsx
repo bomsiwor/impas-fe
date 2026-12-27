@@ -7,7 +7,7 @@ import { PillMulti, PillSelect } from './Pills'
 type Props = {
   circle: Circle
   initial?: Entry
-  onSubmit: (draft: EntryDraft) => string | null
+  onSubmit: (draft: EntryDraft) => Promise<string | null>
   onClose: () => void
 }
 
@@ -24,16 +24,20 @@ export function EntryForm({ circle, initial, onSubmit, onClose }: Props) {
   const [note, setNote] = useState(initial?.note ?? '')
   const [date, setDate] = useState(initial?.date ?? todayISO())
   const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     const draft: EntryDraft =
       kind === 'debt'
         ? { type: 'debt', from, to, amount: Number(amount), note, date }
         : { type: 'split', payer, total: Number(total), participants, note, date }
-    const err = onSubmit(draft)
-    if (err) setError(err)
-    else onClose()
+    setPending(true)
+    const err = await onSubmit(draft)
+    if (err) {
+      setError(err)
+      setPending(false)
+    } else onClose()
   }
 
   return (
@@ -98,8 +102,8 @@ export function EntryForm({ circle, initial, onSubmit, onClose }: Props) {
         <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">
           Batal
         </button>
-        <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
-          Simpan
+        <button type="submit" disabled={pending} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
+          {pending ? 'Menyimpan…' : 'Simpan'}
         </button>
       </div>
     </form>

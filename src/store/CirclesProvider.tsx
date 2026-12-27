@@ -1,76 +1,121 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { compareCircles, newCircle } from '../lib/circleOps'
-import { loadCircles, removeCircle, saveCircle } from '../lib/storage'
-import type { Circle } from '../lib/types'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ApiError, type CircleSummary } from '../lib/api/types'
+import { addSaved, loadSaved, parseToken, removeSaved, saveSaved, type SavedCircle } from '../lib/devices'
+import { messageOf } from '../lib/errors'
+import { circleHash } from '../lib/route'
+import { navigate } from '../lib/useRoute'
 import { CirclesContext, type CirclesContextValue } from './circlesContext'
-
-const STORAGE_FAIL =
-  'Gagal menyimpan ke penyimpanan lokal (mungkin penuh). Perubahan terakhir tidak tersimpan.'
+import { useServices } from './useServices'
 
 export function CirclesProvider({ children }: { children: ReactNode }) {
-  const [initial] = useState(() => loadCircles())
-  const [circles, setCircles] = useState<Circle[]>(initial.circles)
-  const [storageError, setStorageError] = useState<string | null>(null)
+  const { api } = useServices()
+  const [saved, setSaved] = useState<SavedCircle[]>(loadSaved)
+  const [summaries, setSummaries] = useState<Record<string, CircleSummary | undefined>>({})
+  const [loading, setLoading] = useState(saved.length > 0)
+  const [loadError, setLoadError] = useState(false)
 
-  const persist = useCallback((circle: Circle): boolean => {
-    try {
-      saveCircle(circle)
-      setStorageError(null)
-      return true
-    } catch {
-      setStorageError(STORAGE_FAIL)
-      return false
-    }
-  }, [])
+  // Ref agar refreshSummaries stabil tetapi selalu memakai daftar terbaru.
+  const savedRef = useRef(saved)
+  useEffect(() => {
+    savedRef.current = saved
+    saveSaved(saved)
+  }, [saved])
 
-  const createCircle = useCallback(
-    (name: string) => {
-      if (!name.trim()) return 'Nama circle wajib diisi'
-      const circle = newCircle(name)
-      if (!persist(circle)) return STORAGE_FAIL
-      setCircles((prev) => [...prev, circle].sort(compareCircles))
-      return null
+  const refresh = useCallback(
+    async (list: SavedCircle[]) => {
+      if (list.length === 0) {
+        setSummaries({})
+        setLoading(false)
+        return
+      }
+      try {
+        const rows = await api.listCircles(list.map((s) => s.token))
+        setSummaries(Object.fromEntries(rows.map((r) => [r.token, r])))
+        setLoadError(false)
+      } catch {
+        setLoadError(true) // ringkasan lama tetap ditampilkan
+      } finally {
+        setLoading(false)
+      }
     },
-    [persist],
+    [api],
   )
 
-  const deleteCircle = useCallback((id: string) => {
-    try {
-      removeCircle(id)
-      setCircles((prev) => prev.filter((c) => c.id !== id))
-      return null
-    } catch {
-      setStorageError(STORAGE_FAIL)
-      return STORAGE_FAIL
-    }
+  // Ditunda satu tick: menghindari setState sinkron di dalam effect.
+  useEffect(() => {
+    const t = window.setTimeout(() => void refresh(saved), 0)
+    return () => window.clearTimeout(t)
+  }, [saved, refresh])
+
+  const refreshSummaries = useCallback(() => refresh(savedRef.current), [refresh])
+
+  const createCircle = useCallback(
+    async (name: string) => {
+      try {
+        const c = await api.createCircle(name)
+        setSaved((prev) => addSaved(prev, { token: c.accessToken, adminToken: c.adminToken }))
+        navigate(circleHash(c.accessToken))
+        return null
+      } catch (e) {
+        return messageOf(e)
+      }
+    },
+    [api],
+  )
+
+  const joinCircle = useCallback(
+    async (input: string) => {
+      const token = parseToken(input)
+      if (!token) return 'Link atau kode circle tidak valid'
+      try {
+        await api.getCircle(token)
+        setSaved((prev) => addSaved(prev, { token }))
+        navigate(circleHash(token))
+        return null
+      } catch (e) {
+        return e instanceof ApiError && e.code === 'not_found'
+          ? 'Circle tidak ditemukan atau sudah dihapus'
+          : messageOf(e)
+      }
+    },
+    [api],
+  )
+
+  const rememberCircle = useCallback((token: string) => {
+    setSaved((prev) => (prev.some((s) => s.token === token) ? prev : addSaved(prev, { token })))
   }, [])
 
-  const update = useCallback(
-    (id: string, fn: (c: Circle) => Circle) => {
-      const current = circles.find((c) => c.id === id)
-      if (!current) return 'Circle tidak ditemukan'
-      let next: Circle
+  const forget = useCallback((token: string) => setSaved((prev) => removeSaved(prev, token)), [])
+
+  const deleteForEveryone = useCallback(
+    async (token: string) => {
+      const admin = saved.find((s) => s.token === token)?.adminToken
+      if (!admin) return 'Hanya pembuat circle yang bisa menghapusnya untuk semua orang'
       try {
-        next = fn(current)
+        await api.deleteCircle(admin)
+        setSaved((prev) => removeSaved(prev, token))
+        return null
       } catch (e) {
-        return e instanceof Error ? e.message : 'Terjadi kesalahan'
+        return messageOf(e)
       }
-      if (!persist(next)) return STORAGE_FAIL
-      setCircles((prev) => prev.map((c) => (c.id === id ? next : c)))
-      return null
     },
-    [circles, persist],
+    [api, saved],
   )
 
   const value = useMemo<CirclesContextValue>(
     () => ({
-      circles,
-      errors: storageError ? [...initial.errors, storageError] : initial.errors,
+      saved,
+      summaries,
+      loading,
+      loadError,
       createCircle,
-      deleteCircle,
-      update,
+      joinCircle,
+      rememberCircle,
+      forget,
+      deleteForEveryone,
+      refreshSummaries,
     }),
-    [circles, storageError, initial.errors, createCircle, deleteCircle, update],
+    [saved, summaries, loading, loadError, createCircle, joinCircle, rememberCircle, forget, deleteForEveryone, refreshSummaries],
   )
 
   return <CirclesContext.Provider value={value}>{children}</CirclesContext.Provider>

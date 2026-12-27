@@ -9,7 +9,7 @@ import { Modal } from './Modal'
 type Props = {
   transfer: Transfer
   nameOf: (id: string) => string
-  onSubmit: (draft: EntryDraft) => string | null
+  onSubmit: (draft: EntryDraft) => Promise<string | null>
   onClose: () => void
 }
 
@@ -17,17 +17,21 @@ export function PayDialog({ transfer, nameOf, onSubmit, onClose }: Props) {
   const [amount, setAmount] = useState(String(transfer.amount))
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     const n = Number(amount)
     if (!Number.isInteger(n) || n < 1 || n > transfer.amount) {
       setError(`Nominal harus bilangan bulat antara 1 dan ${transfer.amount}`)
       return
     }
-    const err = onSubmit(paymentDraft(transfer, n, note, todayISO()))
-    if (err) setError(err)
-    else onClose()
+    setPending(true)
+    const err = await onSubmit(paymentDraft(transfer, n, note, todayISO()))
+    if (err) {
+      setError(err)
+      setPending(false)
+    } else onClose()
   }
 
   return (
@@ -51,8 +55,8 @@ export function PayDialog({ transfer, nameOf, onSubmit, onClose }: Props) {
           <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">
             Batal
           </button>
-          <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
-            Simpan pelunasan
+          <button type="submit" disabled={pending} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
+            {pending ? 'Menyimpan…' : 'Simpan pelunasan'}
           </button>
         </div>
       </form>

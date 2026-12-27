@@ -3,8 +3,6 @@ import { validateDraft } from './validate'
 
 export const newId = (): string => crypto.randomUUID()
 
-export const compareCircles = (a: Circle, b: Circle): number => a.name.localeCompare(b.name)
-
 export function newCircle(name: string): Circle {
   return { id: newId(), name: name.trim(), members: [], entries: [] }
 }

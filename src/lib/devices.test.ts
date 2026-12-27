@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { addSaved, loadSaved, parseToken, removeSaved } from './devices'
+import { addSaved, loadSaved, parseToken, removeSaved, saveSaved } from './devices'
 
 beforeEach(() => localStorage.clear())
 
@@ -10,8 +10,9 @@ describe('devices', () => {
   it('menyimpan, memuat, dan menghapus token circle', () => {
     let list = addSaved(loadSaved(), { token: T1, adminToken: 'ADMIN' })
     list = addSaved(list, { token: T2 })
+    saveSaved(list)
     expect(loadSaved()).toEqual([{ token: T1, adminToken: 'ADMIN' }, { token: T2 }])
-    list = removeSaved(list, T1)
+    saveSaved(removeSaved(list, T1))
     expect(loadSaved()).toEqual([{ token: T2 }])
   })
 

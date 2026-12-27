@@ -18,7 +18,7 @@ export function loadSaved(): SavedCircle[] {
   }
 }
 
-function write(list: SavedCircle[]): void {
+export function saveSaved(list: SavedCircle[]): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(list))
   } catch {
@@ -26,20 +26,16 @@ function write(list: SavedCircle[]): void {
   }
 }
 
-/** Menambah circle; jika token sudah ada, token admin yang sudah tersimpan dipertahankan. */
+/** (Murni) Menambah circle; jika token sudah ada, token admin yang sudah tersimpan dipertahankan. */
 export function addSaved(list: SavedCircle[], entry: SavedCircle): SavedCircle[] {
   const existing = list.find((s) => s.token === entry.token)
-  const next = existing
+  return existing
     ? list.map((s) => (s.token === entry.token ? { ...s, adminToken: s.adminToken ?? entry.adminToken } : s))
     : [...list, entry]
-  write(next)
-  return next
 }
 
 export function removeSaved(list: SavedCircle[], token: string): SavedCircle[] {
-  const next = list.filter((s) => s.token !== token)
-  write(next)
-  return next
+  return list.filter((s) => s.token !== token)
 }
 
 const TOKEN = /^[A-Za-z0-9_-]{20,}$/
