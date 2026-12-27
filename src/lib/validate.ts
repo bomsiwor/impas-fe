@@ -9,8 +9,8 @@ export function validateDraft(circle: Circle, d: EntryDraft): string | null {
 
   if (d.type === 'debt') {
     if (!isPositiveInt(d.amount)) return 'Jumlah harus bilangan bulat lebih dari 0'
-    if (!ids.has(d.from) || !ids.has(d.to)) return 'Pilih anggota yang berhutang dan yang dipiutangi'
-    if (d.from === d.to) return 'Yang berhutang dan yang dipiutangi harus berbeda'
+    if (!ids.has(d.from) || !ids.has(d.to)) return 'Pilih peminjam dan pemberi pinjaman'
+    if (d.from === d.to) return 'Peminjam dan pemberi pinjaman harus berbeda'
     return null
   }
 

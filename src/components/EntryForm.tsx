@@ -71,14 +71,14 @@ export function EntryForm({ circle, initial, onSubmit, onClose }: Props) {
 
       {kind === 'debt' ? (
         <>
-          <Field label="Dari">
+          <Field label="Peminjam (yang berhutang)">
             {(id) => (
               <select id={id} className={inputClass} value={from} onChange={(e) => setFrom(e.target.value)}>
                 {memberOptions}
               </select>
             )}
           </Field>
-          <Field label="Ke">
+          <Field label="Pemberi pinjaman (yang dipiutangi)">
             {(id) => (
               <select id={id} className={inputClass} value={to} onChange={(e) => setTo(e.target.value)}>
                 {memberOptions}

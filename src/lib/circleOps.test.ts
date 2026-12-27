@@ -55,11 +55,11 @@ describe('catatan', () => {
 
   it('validasi hutang', () => {
     const { c, a, b } = setup()
-    expect(() => addEntry(c, debtDraft(a, a))).toThrow('berbeda')
+    expect(() => addEntry(c, debtDraft(a, a))).toThrow('harus berbeda')
     expect(() => addEntry(c, debtDraft(a, b, { amount: 0 }))).toThrow('lebih dari 0')
     expect(() => addEntry(c, debtDraft(a, b, { amount: 10.5 }))).toThrow('bilangan bulat')
     expect(() => addEntry(c, debtDraft(a, b, { note: ' ' }))).toThrow('Keterangan')
-    expect(() => addEntry(c, debtDraft(a, 'x'))).toThrow('Pilih anggota')
+    expect(() => addEntry(c, debtDraft(a, 'x'))).toThrow('Pilih peminjam')
   })
 
   it('validasi patungan', () => {

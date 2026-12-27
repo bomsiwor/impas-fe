@@ -17,8 +17,8 @@ export function SettlementTable({
     <table className="w-full border-collapse text-left text-sm">
       <thead>
         <tr className="bg-slate-100 text-slate-700">
-          <th className="border border-slate-300 px-3 py-2">Dari (Penghutang)</th>
-          <th className="border border-slate-300 px-3 py-2">Ke (Penerima)</th>
+          <th className="border border-slate-300 px-3 py-2">Pembayar (Peminjam)</th>
+          <th className="border border-slate-300 px-3 py-2">Penerima (Pemberi pinjaman)</th>
           <th className="border border-slate-300 px-3 py-2 text-right">Nominal</th>
           <th className="border border-slate-300 px-3 py-2" />
         </tr>
