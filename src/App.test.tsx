@@ -425,4 +425,31 @@ describe('App', () => {
     await user.keyboard('{Home}')
     expect(selected()).toBe('Ringkasan')
   })
+
+  it('empty state: label di atas tombol "Buat circle" yang ada di tengah, dengan ikon plus', async () => {
+    localStorage.clear()
+    const user = userEvent.setup()
+    render(<App />)
+
+    const empty = screen.getByTestId('empty-state')
+    expect(empty.className).toContain('justify-center')
+    expect(empty.className).toContain('items-center')
+    const label = within(empty).getByText(/Belum ada circle/)
+    const button = within(empty).getByRole('button', { name: 'Buat circle' })
+    expect(label.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy() // label di atas
+    expect(button.querySelector('svg')).toBeTruthy() // ikon plus
+    expect(button.firstElementChild?.tagName.toLowerCase()).toBe('svg') // sebelum teks
+
+    await user.click(button)
+    expect(screen.getByRole('dialog', { name: 'Buat circle' })).toBeTruthy()
+  })
+
+  it('tombol Buat circle tetap ber-ikon plus saat sudah ada circle, tanpa empty state', () => {
+    render(<App />)
+    expect(screen.queryByTestId('empty-state')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Buat circle' }).querySelector('svg')).toBeTruthy()
+    // Induknya bukan kolom flex (yang akan meregangkan tombol selebar penuh).
+    const parent = screen.getByRole('button', { name: 'Buat circle' }).parentElement!
+    expect(parent.className).not.toContain('flex')
+  })
 })

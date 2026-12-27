@@ -21,7 +21,7 @@ function Shell() {
         </div>
         <ThemeToggle />
       </header>
-      <main className="flex-1">
+      <main className="flex flex-1 flex-col">
         {errors.map((e) => (
           <p key={e} role="alert" className="mb-3 rounded-lg bg-red-50 dark:bg-red-950 px-3 py-2 text-sm text-red-700 dark:text-red-300">{e}</p>
         ))}
