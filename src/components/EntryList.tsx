@@ -36,9 +36,9 @@ export function EntryList({ entries, nameOf, onEdit, onRemove }: Props) {
           </div>
           <div className="flex shrink-0 gap-2">
             {!(e.type === 'debt' && e.isPayment) && (
-              <button onClick={() => onEdit(e)} className="text-indigo-600 hover:underline">Edit</button>
+              <button onClick={() => onEdit(e)} className="text-indigo-600 dark:text-indigo-400 hover:underline">Edit</button>
             )}
-            <button onClick={() => onRemove(e)} className="text-red-600 hover:underline">Hapus</button>
+            <button onClick={() => onRemove(e)} className="text-red-600 dark:text-red-400 hover:underline">Hapus</button>
           </div>
         </li>
       ))}

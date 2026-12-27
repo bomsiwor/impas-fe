@@ -28,7 +28,7 @@ export function BalanceBars({ balances, members }: { balances: Balances; members
             </div>
             <span
               className={`text-right tabular-nums ${
-                r.value < 0 ? 'text-red-600' : r.value > 0 ? 'text-emerald-600' : 'text-slate-500'
+                r.value < 0 ? 'text-red-600 dark:text-red-400' : r.value > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'
               }`}
             >
               {r.value > 0 ? '+' : r.value < 0 ? '−' : ''}

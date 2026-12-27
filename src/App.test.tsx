@@ -22,6 +22,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  document.documentElement.classList.remove('dark')
   vi.restoreAllMocks()
 })
 
@@ -258,5 +259,31 @@ describe('App', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Hapus' }))
     expect(screen.queryByText('Citra')).toBeNull()
     expect(screen.getByRole('status').textContent).toContain('Anggota "Citra" dihapus')
+  })
+
+  it('pilihan tema: gelap menambah class dark, tersimpan, dan bisa kembali ke terang', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    const html = document.documentElement
+    const group = screen.getByRole('radiogroup', { name: 'Tema' })
+    expect(within(group).getByRole('radio', { name: 'Sistem' }).getAttribute('aria-checked')).toBe('true')
+
+    await user.click(within(group).getByRole('radio', { name: 'Gelap' }))
+    expect(html.classList.contains('dark')).toBe(true)
+    expect(localStorage.getItem('impas:theme')).toBe('dark')
+
+    await user.click(within(group).getByRole('radio', { name: 'Terang' }))
+    expect(html.classList.contains('dark')).toBe(false)
+    expect(localStorage.getItem('impas:theme')).toBe('light')
+
+    await user.click(within(group).getByRole('radio', { name: 'Sistem' }))
+    expect(localStorage.getItem('impas:theme')).toBeNull()
+  })
+
+  it('tema tersimpan tidak dianggap sebagai circle', () => {
+    localStorage.setItem('impas:theme', 'dark')
+    render(<App />)
+    expect(screen.getByText(/Belum ada circle|Geng Kantor/)).toBeTruthy()
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
   })
 })

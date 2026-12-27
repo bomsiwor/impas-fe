@@ -5,7 +5,7 @@ const pill = (on: boolean) =>
   `rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
     on
       ? 'border-indigo-600 bg-indigo-600 text-white'
-      : 'border-slate-300 bg-white text-slate-700 hover:border-indigo-400'
+      : 'border-slate-300 bg-surface text-slate-700 hover:border-indigo-400'
   }`
 
 /** Pilih satu anggota. */
@@ -56,7 +56,7 @@ export function PillMulti({
     <div className="mb-3">
       <div className="mb-1 flex items-center justify-between">
         <span id={id} className="text-sm font-medium text-slate-700">{label}</span>
-        <button type="button" className="text-xs text-indigo-600 hover:underline"
+        <button type="button" className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
           onClick={() => onChange(all ? [] : members.map((m) => m.id))}>
           Pilih semua
         </button>

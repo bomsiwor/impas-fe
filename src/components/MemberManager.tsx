@@ -33,7 +33,7 @@ function MemberRow({ circle, member }: { circle: Circle; member: Member }) {
       <div className="flex shrink-0 gap-2">
         {editing ? (
           <>
-            <button className="text-indigo-600 hover:underline"
+            <button className="text-indigo-600 dark:text-indigo-400 hover:underline"
               onClick={() => run((c) => renameMember(c, member.id, name), 'Nama anggota diubah', () => setEditing(false))}>
               Simpan nama
             </button>
@@ -43,8 +43,8 @@ function MemberRow({ circle, member }: { circle: Circle; member: Member }) {
           </>
         ) : (
           <>
-            <button className="text-indigo-600 hover:underline" onClick={() => setEditing(true)}>Ubah nama</button>
-            <button className="text-red-600 hover:underline"
+            <button className="text-indigo-600 dark:text-indigo-400 hover:underline" onClick={() => setEditing(true)}>Ubah nama</button>
+            <button className="text-red-600 dark:text-red-400 hover:underline"
               onClick={() =>
                 // Anggota yang sudah punya catatan tidak bisa dihapus: beri tahu langsung, tanpa konfirmasi.
                 isMemberUsed(circle, member.id)
@@ -96,7 +96,7 @@ function AddMemberDialog({ circle, onClose }: { circle: Circle; onClose: () => v
               value={name} onChange={(e) => setName(e.target.value)} />
           )}
         </Field>
-        {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">
             Batal

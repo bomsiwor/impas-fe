@@ -1,7 +1,11 @@
 @import "tailwindcss";
 @import "@fontsource-variable/plus-jakarta-sans";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
+  /* Permukaan kartu/modal/input; di mode gelap dioverride di bawah. */
+  --color-surface: #fff;
   --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
 
   /* Overshoot: kurva y > 1 membuat skala melewati 1 sedikit lalu kembali. */
@@ -27,4 +31,31 @@
       opacity: 1;
     }
   }
+}
+
+/*
+ * Mode gelap: skala slate dibalik (50↔950, 900↔50, dst.) supaya class seperti
+ * text-slate-900 / border-slate-200 otomatis menyesuaikan tanpa dark: di tiap elemen.
+ */
+.dark {
+  color-scheme: dark;
+  --color-surface: oklch(20.8% 0.042 265.755);
+  --color-slate-50: oklch(12.9% 0.042 264.695);
+  --color-slate-100: oklch(27.9% 0.041 260.031);
+  --color-slate-200: oklch(27.9% 0.041 260.031);
+  --color-slate-300: oklch(37.2% 0.044 257.287);
+  --color-slate-400: oklch(55.4% 0.046 257.417);
+  --color-slate-500: oklch(70.4% 0.04 256.788);
+  --color-slate-600: oklch(86.9% 0.022 252.894);
+  --color-slate-700: oklch(92.9% 0.013 255.508);
+  --color-slate-800: oklch(96.8% 0.007 247.896);
+  --color-slate-900: oklch(98.4% 0.003 247.858);
+}
+
+body {
+  background-color: #fff;
+}
+
+.dark body {
+  background-color: var(--color-slate-50);
 }

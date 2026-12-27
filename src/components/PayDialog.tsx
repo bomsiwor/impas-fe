@@ -46,7 +46,7 @@ export function PayDialog({ transfer, nameOf, onSubmit, onClose }: Props) {
         <Field label="Keterangan (opsional)">
           {(id) => <input id={id} type="text" className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} />}
         </Field>
-        {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">
             Batal
