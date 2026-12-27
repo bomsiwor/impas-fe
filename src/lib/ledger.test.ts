@@ -113,6 +113,7 @@ describe('paymentDraft', () => {
 
     const draft = paymentDraft(first, first.amount, '', '2026-01-02')
     expect(draft.note).toBe('Pelunasan')
+    expect(draft.isPayment).toBe(true)
     const after = computeBalances(ids, [...entries, { ...draft, id: 'p1' }])
     expect(after).toEqual({ a: 0, b: 20000, c: -20000 })
   })

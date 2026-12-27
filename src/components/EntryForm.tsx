@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { todayISO } from '../lib/date'
 import type { Circle, Entry, EntryDraft } from '../lib/types'
 import { Field, inputClass } from './Field'
+import { PillMulti, PillSelect } from './Pills'
 
 type Props = {
   circle: Circle
@@ -24,9 +25,6 @@ export function EntryForm({ circle, initial, onSubmit, onClose }: Props) {
   const [date, setDate] = useState(initial?.date ?? todayISO())
   const [error, setError] = useState<string | null>(null)
 
-  const toggle = (id: string) =>
-    setParticipants((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
-
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const draft: EntryDraft =
@@ -37,17 +35,6 @@ export function EntryForm({ circle, initial, onSubmit, onClose }: Props) {
     if (err) setError(err)
     else onClose()
   }
-
-  const memberOptions = (
-    <>
-      <option value="">Pilih anggota</option>
-      {circle.members.map((m) => (
-        <option key={m.id} value={m.id}>
-          {m.name}
-        </option>
-      ))}
-    </>
-  )
 
   return (
     <form onSubmit={submit}>
@@ -71,20 +58,10 @@ export function EntryForm({ circle, initial, onSubmit, onClose }: Props) {
 
       {kind === 'debt' ? (
         <>
-          <Field label="Peminjam (yang berhutang)">
-            {(id) => (
-              <select id={id} className={inputClass} value={from} onChange={(e) => setFrom(e.target.value)}>
-                {memberOptions}
-              </select>
-            )}
-          </Field>
-          <Field label="Pemberi pinjaman (yang dipiutangi)">
-            {(id) => (
-              <select id={id} className={inputClass} value={to} onChange={(e) => setTo(e.target.value)}>
-                {memberOptions}
-              </select>
-            )}
-          </Field>
+          <PillSelect label="Peminjam (yang berhutang)" members={circle.members} value={from}
+            onChange={(id) => { setFrom(id); if (to === id) setTo('') }} />
+          <PillSelect label="Pemberi pinjaman (yang dipiutangi)" members={circle.members} value={to}
+            onChange={(id) => { setTo(id); if (from === id) setFrom('') }} />
           <Field label="Jumlah">
             {(id) => (
               <input id={id} type="number" min="1" step="1" inputMode="numeric" className={inputClass}
@@ -94,43 +71,14 @@ export function EntryForm({ circle, initial, onSubmit, onClose }: Props) {
         </>
       ) : (
         <>
-          <Field label="Dibayar oleh">
-            {(id) => (
-              <select id={id} className={inputClass} value={payer} onChange={(e) => setPayer(e.target.value)}>
-                {memberOptions}
-              </select>
-            )}
-          </Field>
+          <PillSelect label="Dibayar oleh" members={circle.members} value={payer} onChange={setPayer} />
           <Field label="Total">
             {(id) => (
               <input id={id} type="number" min="1" step="1" inputMode="numeric" className={inputClass}
                 value={total} onChange={(e) => setTotal(e.target.value)} />
             )}
           </Field>
-          <fieldset className="mb-3">
-            <legend className="mb-1 flex w-full items-center justify-between text-sm font-medium text-slate-700">
-              Peserta (dibagi rata)
-              <button
-                type="button"
-                className="text-xs font-normal text-indigo-600 hover:underline"
-                onClick={() =>
-                  setParticipants(
-                    participants.length === circle.members.length ? [] : circle.members.map((m) => m.id),
-                  )
-                }
-              >
-                Pilih semua
-              </button>
-            </legend>
-            <div className="grid grid-cols-2 gap-1">
-              {circle.members.map((m) => (
-                <label key={m.id} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={participants.includes(m.id)} onChange={() => toggle(m.id)} />
-                  {m.name}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <PillMulti label="Peserta (dibagi rata)" members={circle.members} value={participants} onChange={setParticipants} />
         </>
       )}
 

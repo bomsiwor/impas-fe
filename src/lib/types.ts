@@ -8,6 +8,8 @@ export type DebtEntry = {
   amount: number // integer Rupiah
   note: string
   date: string // YYYY-MM-DD
+  /** true jika ini pelunasan: `to` adalah pembayar, `from` penerima. */
+  isPayment?: boolean
 }
 
 export type SplitEntry = {

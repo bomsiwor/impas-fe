@@ -9,6 +9,8 @@ type Props = {
 }
 
 function describe(e: Entry, nameOf: (id: string) => string): string {
+  if (e.type === 'debt' && e.isPayment)
+    return `${nameOf(e.to)} melunasi ${formatRupiah(e.amount)} ke ${nameOf(e.from)}`
   if (e.type === 'debt') return `${nameOf(e.from)} berhutang ${formatRupiah(e.amount)} ke ${nameOf(e.to)}`
   const who = e.participants.map(nameOf).join(', ')
   return `${nameOf(e.payer)} membayar ${formatRupiah(e.total)}, dibagi rata ke ${e.participants.length} orang (${who})`
@@ -33,7 +35,9 @@ export function EntryList({ entries, nameOf, onEdit, onRemove }: Props) {
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
-            <button onClick={() => onEdit(e)} className="text-indigo-600 hover:underline">Edit</button>
+            {!(e.type === 'debt' && e.isPayment) && (
+              <button onClick={() => onEdit(e)} className="text-indigo-600 hover:underline">Edit</button>
+            )}
             <button onClick={() => onRemove(e)} className="text-red-600 hover:underline">Hapus</button>
           </div>
         </li>

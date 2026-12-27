@@ -81,6 +81,7 @@ export function paymentDraft(
     from: transfer.to,
     to: transfer.from,
     amount,
+    isPayment: true,
     note: trimmed ? `Pelunasan: ${trimmed}` : 'Pelunasan',
     date,
   }
