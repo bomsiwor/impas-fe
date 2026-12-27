@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useCircles } from '../store/useCircles'
 import { useToast } from '../store/useToast'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Field, inputClass } from './Field'
 import { Modal } from './Modal'
+import { RowMenu } from './RowMenu'
 
 function CreateCircleDialog({ onClose }: { onClose: () => void }) {
   const { createCircle } = useCircles()
@@ -44,57 +45,6 @@ function CreateCircleDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
-function RowMenu({ label, onDelete }: { label: string; onDelete: () => void }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
-  return (
-    <div ref={ref} className="relative">
-      <button
-        aria-label={`Menu ${label}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
-      >
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          <circle cx="8" cy="3" r="1.5" />
-          <circle cx="8" cy="8" r="1.5" />
-          <circle cx="8" cy="13" r="1.5" />
-        </svg>
-      </button>
-      {open && (
-        <div role="menu" className="absolute right-0 z-10 mt-1 w-32 rounded-lg border border-slate-200 bg-surface py-1 shadow-lg">
-          <button
-            role="menuitem"
-            onClick={() => {
-              setOpen(false)
-              onDelete()
-            }}
-            className="block w-full px-3 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950"
-          >
-            Hapus
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
-
 export function CircleList({ onSelect }: { onSelect: (id: string) => void }) {
   const { circles, deleteCircle } = useCircles()
   const toast = useToast()
@@ -121,7 +71,7 @@ export function CircleList({ onSelect }: { onSelect: (id: string) => void }) {
               </button>
               <RowMenu
                 label={c.name}
-                onDelete={() => setDeleting({ id: c.id, name: c.name })}
+                items={[{ label: 'Hapus', danger: true, onSelect: () => setDeleting({ id: c.id, name: c.name }) }]}
               />
             </li>
           ))}

@@ -13,7 +13,9 @@ import { Modal } from './Modal'
 import { PayDialog } from './PayDialog'
 import { SettlementTable } from './SettlementTable'
 
-type Tab = 'ringkasan' | 'anggota'
+type Tab = 'ringkasan' | 'riwayat' | 'anggota'
+
+const SUMMARY_ENTRY_LIMIT = 5
 
 export function CircleDetail({ circleId, onBack }: { circleId: string; onBack: () => void }) {
   const { circles, update } = useCircles()
@@ -53,6 +55,15 @@ export function CircleDetail({ circleId, onBack }: { circleId: string; onBack: (
     setRemoving(null)
   }
   const canAdd = circle.members.length >= 2
+  const addButton = (
+    <button disabled={!canAdd} onClick={() => setForm({})}
+      className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-40">
+      Tambah catatan
+    </button>
+  )
+  const addHint = !canAdd && (
+    <p className="mb-3 text-sm text-slate-500">Tambahkan minimal 2 anggota di tab Anggota dulu.</p>
+  )
 
   return (
     <section>
@@ -60,7 +71,7 @@ export function CircleDetail({ circleId, onBack }: { circleId: string; onBack: (
       <h2 className="mb-4 text-xl font-semibold text-slate-900">{circle.name}</h2>
 
       <div className="mb-6 flex gap-2 border-b border-slate-200">
-        {(['ringkasan', 'anggota'] as const).map((t) => (
+        {(['ringkasan', 'riwayat', 'anggota'] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t}
             className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium capitalize ${
               tab === t ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400' : 'border-transparent text-slate-500'
@@ -70,15 +81,21 @@ export function CircleDetail({ circleId, onBack }: { circleId: string; onBack: (
         ))}
       </div>
 
-      {tab === 'anggota' ? (
-        <MemberManager circle={circle} />
-      ) : (
-        <div className="space-y-8">
-          <div>
-            <h3 className="mb-3 font-semibold text-slate-900">Neraca</h3>
-            <BalanceBars balances={balances} members={circle.members} />
-          </div>
+      {tab === 'anggota' && <MemberManager circle={circle} />}
 
+      {tab === 'riwayat' && (
+        <div>
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="font-semibold text-slate-900">Semua riwayat catatan</h3>
+            {addButton}
+          </div>
+          {addHint}
+          <EntryList entries={circle.entries} nameOf={nameOf} onEdit={(e) => setForm({ entry: e })} onRemove={setRemoving} />
+        </div>
+      )}
+
+      {tab === 'ringkasan' && (
+        <div className="space-y-8">
           <div>
             <h3 className="mb-3 text-lg font-bold text-slate-900">Permutasi Bayar Hutang</h3>
             <SettlementTable transfers={transfers} nameOf={nameOf} onPay={setPaying} />
@@ -87,15 +104,22 @@ export function CircleDetail({ circleId, onBack }: { circleId: string; onBack: (
           <div>
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-semibold text-slate-900">Riwayat catatan</h3>
-              <button disabled={!canAdd} onClick={() => setForm({})}
-                className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-40">
-                Tambah catatan
-              </button>
+              {addButton}
             </div>
-            {!canAdd && (
-              <p className="mb-3 text-sm text-slate-500">Tambahkan minimal 2 anggota di tab Anggota dulu.</p>
+            {addHint}
+            <EntryList entries={circle.entries} limit={SUMMARY_ENTRY_LIMIT} nameOf={nameOf}
+              onEdit={(e) => setForm({ entry: e })} onRemove={setRemoving} />
+            {circle.entries.length > SUMMARY_ENTRY_LIMIT && (
+              <button onClick={() => setTab('riwayat')}
+                className="mt-3 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                Lihat semua riwayat ({circle.entries.length})
+              </button>
             )}
-            <EntryList entries={circle.entries} nameOf={nameOf} onEdit={(e) => setForm({ entry: e })} onRemove={setRemoving} />
+          </div>
+
+          <div>
+            <h3 className="mb-3 font-semibold text-slate-900">Neraca</h3>
+            <BalanceBars balances={balances} members={circle.members} />
           </div>
         </div>
       )}

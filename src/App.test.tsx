@@ -71,7 +71,14 @@ describe('App', () => {
     expect(screen.getByText('Semua sudah impas.')).toBeTruthy()
     expect(screen.getByText(/^Pelunasan ·/)).toBeTruthy()
     expect(screen.getByText(/Ani melunasi .* ke Budi/)).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: 'Edit' })).toHaveLength(1) // hanya catatan hutang asli yang bisa diedit
+
+    // Menu pelunasan hanya berisi Hapus; menu catatan hutang asli punya Edit dan Hapus.
+    expect(screen.queryByRole('menuitem')).toBeNull() // menu tersembunyi sampai dibuka
+    await user.click(screen.getByRole('button', { name: 'Menu catatan Pelunasan' }))
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Hapus'])
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Menu catatan Makan siang' }))
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Edit', 'Hapus'])
   })
 
   it('patungan ke semua anggota menghasilkan dua baris pembayaran', async () => {
@@ -191,12 +198,14 @@ describe('App', () => {
     await user.type(within(form).getByLabelText('Keterangan'), 'Kopi')
     await user.click(within(form).getByRole('button', { name: 'Simpan' }))
 
-    await user.click(screen.getByRole('button', { name: 'Hapus' }))
+    await user.click(screen.getByRole('button', { name: 'Menu catatan Kopi' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Hapus' }))
     let dialog = screen.getByRole('dialog', { name: 'Hapus catatan?' })
     await user.click(within(dialog).getByRole('button', { name: 'Batal' }))
     expect(screen.getByRole('table')).toBeTruthy() // masih ada
 
-    await user.click(screen.getByRole('button', { name: 'Hapus' }))
+    await user.click(screen.getByRole('button', { name: 'Menu catatan Kopi' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Hapus' }))
     dialog = screen.getByRole('dialog', { name: 'Hapus catatan?' })
     await user.click(within(dialog).getByRole('button', { name: 'Hapus' }))
     expect(screen.queryByRole('table')).toBeNull()
@@ -216,7 +225,8 @@ describe('App', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Simpan' }))
 
     await user.click(screen.getByRole('button', { name: 'anggota' }))
-    await user.click(screen.getAllByRole('button', { name: 'Hapus' })[0]) // Ani
+    await user.click(screen.getByRole('button', { name: 'Menu Ani' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Hapus' }))
     expect(screen.getByRole('alert').textContent).toContain('tidak bisa dihapus')
   })
 
@@ -248,13 +258,15 @@ describe('App', () => {
     await openCircle(user)
     await user.click(screen.getByRole('button', { name: 'anggota' }))
 
-    await user.click(screen.getAllByRole('button', { name: 'Hapus' })[2]) // Citra
+    await user.click(screen.getByRole('button', { name: 'Menu Citra' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Hapus' }))
     let dialog = screen.getByRole('dialog', { name: 'Hapus anggota?' })
     expect(dialog.textContent).toContain('Citra')
     await user.click(within(dialog).getByRole('button', { name: 'Batal' }))
     expect(screen.getByText('Citra')).toBeTruthy()
 
-    await user.click(screen.getAllByRole('button', { name: 'Hapus' })[2])
+    await user.click(screen.getByRole('button', { name: 'Menu Citra' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Hapus' }))
     dialog = screen.getByRole('dialog', { name: 'Hapus anggota?' })
     await user.click(within(dialog).getByRole('button', { name: 'Hapus' }))
     expect(screen.queryByText('Citra')).toBeNull()
@@ -285,5 +297,93 @@ describe('App', () => {
     render(<App />)
     expect(screen.getByText(/Belum ada circle|Geng Kantor/)).toBeTruthy()
     expect(document.documentElement.classList.contains('dark')).toBe(true)
+  })
+
+  it('edit catatan lewat menu tiga titik', async () => {
+    const user = userEvent.setup()
+    await openCircle(user)
+    await user.click(screen.getByRole('button', { name: 'Tambah catatan' }))
+    const form = screen.getByRole('dialog')
+    await pick(user, form, 'Peminjam (yang berhutang)', 'Ani')
+    await pick(user, form, 'Pemberi pinjaman (yang dipiutangi)', 'Budi')
+    await user.type(within(form).getByLabelText('Jumlah'), '1000')
+    await user.type(within(form).getByLabelText('Keterangan'), 'Kopi')
+    await user.click(within(form).getByRole('button', { name: 'Simpan' }))
+
+    await user.click(screen.getByRole('button', { name: 'Menu catatan Kopi' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
+    const edit = screen.getByRole('dialog', { name: 'Edit catatan' })
+    const amount = within(edit).getByLabelText('Jumlah')
+    await user.clear(amount)
+    await user.type(amount, '2500')
+    await user.click(within(edit).getByRole('button', { name: 'Simpan' }))
+    expect(within(screen.getByRole('table')).getByText('Rp 2.500')).toBeTruthy()
+    expect(screen.getByText('Catatan diperbarui')).toBeTruthy()
+  })
+
+  it('ubah nama anggota lewat menu tiga titik', async () => {
+    const user = userEvent.setup()
+    await openCircle(user)
+    await user.click(screen.getByRole('button', { name: 'anggota' }))
+    expect(screen.queryByRole('menuitem')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Menu Ani' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Ubah nama' }))
+    const input = screen.getByLabelText('Nama baru Ani')
+    await user.clear(input)
+    await user.type(input, 'Anita')
+    await user.click(screen.getByRole('button', { name: 'Simpan nama' }))
+    expect(screen.getByText('Anita')).toBeTruthy()
+    expect(screen.getByText('Nama anggota diubah')).toBeTruthy()
+  })
+
+  it('gradasi latar bersifat dekoratif: tidak bisa diklik dan disembunyikan dari pembaca layar', () => {
+    render(<App />)
+    const bg = screen.getByTestId('ambient-background')
+    expect(bg.getAttribute('aria-hidden')).toBe('true')
+    expect(bg.className).toContain('pointer-events-none')
+  })
+
+  it('ringkasan: riwayat dibatasi 5 terbaru, neraca di bawahnya, dan ada tautan ke semua riwayat', async () => {
+    const user = userEvent.setup()
+    saveCircle({
+      ...circle,
+      entries: Array.from({ length: 7 }, (_, i) => ({
+        id: `e${i}`, type: 'debt' as const, from: 'a', to: 'b', amount: 1000 * (i + 1),
+        note: `Catatan ${i + 1}`, date: `2026-01-0${i + 1}`,
+      })),
+    })
+    await openCircle(user)
+
+    expect(screen.getAllByText(/^Catatan \d ·/)).toHaveLength(5)
+    expect(screen.getByText(/^Catatan 7 ·/)).toBeTruthy() // terbaru ada
+    expect(screen.queryByText(/^Catatan 2 ·/)).toBeNull() // yang lama tersembunyi
+
+    const riwayat = screen.getByRole('heading', { name: 'Riwayat catatan' })
+    const neraca = screen.getByRole('heading', { name: 'Neraca' })
+    expect(riwayat.compareDocumentPosition(neraca) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Lihat semua riwayat (7)' }))
+    expect(screen.getAllByText(/^Catatan \d ·/)).toHaveLength(7)
+    expect(screen.getByRole('heading', { name: 'Semua riwayat catatan' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Neraca' })).toBeNull()
+  })
+
+  it('tab Riwayat punya tombol tambah catatan; tautan lihat semua tidak muncul jika ≤ 5', async () => {
+    const user = userEvent.setup()
+    await openCircle(user)
+    expect(screen.queryByRole('button', { name: /Lihat semua riwayat/ })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'riwayat' }))
+    await user.click(screen.getByRole('button', { name: 'Tambah catatan' }))
+    const dialog = screen.getByRole('dialog', { name: 'Tambah catatan' })
+    await pick(user, dialog, 'Peminjam (yang berhutang)', 'Ani')
+    await pick(user, dialog, 'Pemberi pinjaman (yang dipiutangi)', 'Budi')
+    await user.type(within(dialog).getByLabelText('Jumlah'), '7000')
+    await user.type(within(dialog).getByLabelText('Keterangan'), 'Parkir')
+    await user.click(within(dialog).getByRole('button', { name: 'Simpan' }))
+
+    expect(screen.getByText(/^Parkir ·/)).toBeTruthy()
+    expect(screen.getByText('Catatan ditambahkan')).toBeTruthy()
   })
 })

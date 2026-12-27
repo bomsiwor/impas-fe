@@ -6,6 +6,7 @@ import { useToast } from '../store/useToast'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Field, inputClass } from './Field'
 import { Modal } from './Modal'
+import { RowMenu } from './RowMenu'
 
 function MemberRow({ circle, member }: { circle: Circle; member: Member }) {
   const { update } = useCircles()
@@ -42,18 +43,21 @@ function MemberRow({ circle, member }: { circle: Circle; member: Member }) {
             </button>
           </>
         ) : (
-          <>
-            <button className="text-indigo-600 dark:text-indigo-400 hover:underline" onClick={() => setEditing(true)}>Ubah nama</button>
-            <button className="text-red-600 dark:text-red-400 hover:underline"
-              onClick={() =>
+          <RowMenu
+            label={member.name}
+            items={[
+              { label: 'Ubah nama', onSelect: () => setEditing(true) },
+              {
+                label: 'Hapus',
+                danger: true,
                 // Anggota yang sudah punya catatan tidak bisa dihapus: beri tahu langsung, tanpa konfirmasi.
-                isMemberUsed(circle, member.id)
-                  ? run((c) => removeMember(c, member.id), '')
-                  : setConfirming(true)
-              }>
-              Hapus
-            </button>
-          </>
+                onSelect: () =>
+                  isMemberUsed(circle, member.id)
+                    ? run((c) => removeMember(c, member.id), '')
+                    : setConfirming(true),
+              },
+            ]}
+          />
         )}
       </div>
       {confirming && (
