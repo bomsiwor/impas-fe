@@ -84,6 +84,19 @@ Semuanya mengembalikan snapshot circle terbaru (`jsonb`) kecuali dinyatakan lain
 - **Status**: memuat (spinner); tidak ditemukan ("Circle tidak ditemukan atau sudah dihapus" + keluarkan dari daftar); gagal memuat (+ coba lagi); data usang.
 - Dark mode, toast, animasi, tab geser tidak berubah.
 
+## Rate limit dan kuota (`supabase/migrations/0002_rate_limits.sql`)
+
+Karena akses hanya lewat RPC dengan anon key publik, penyalahgunaan dibatasi di dalam fungsi, tanpa infrastruktur tambahan.
+
+- **Penghitung**: tabel `impas_private.rate_hits(bucket, window_start, hits)` (RLS aktif, tanpa hak untuk anon) dan fungsi `impas_private.hit(bucket, window, limit)` berjendela tetap. Bila terlampaui, melempar `rate_limited: Terlalu banyak permintaan, coba lagi sebentar`. Karena error me-rollback transaksi, panggilan yang ditolak atau tidak valid tidak menambah hitungan. Baris lama (>2 hari) dibersihkan secara acak (sekitar 1% panggilan), tanpa pg_cron.
+- **`create_circle`** (satu-satunya fungsi tanpa token): 30/jam dan 100/hari per IP, serta pemutus global 500 circle baru/jam.
+- **Penulisan**: `impas_private.circle_for_write(token)` memvalidasi token lalu menghitung 120 penulisan/menit per circle; dipakai semua fungsi yang mengubah data.
+- **Kuota per circle**: 50 anggota, 5000 catatan aktif (pesan `invalid: Circle sudah mencapai batas ...`). Panjang nama dibatasi (circle 80, anggota 40 karakter).
+- **Pembacaan** (`get_circle`, `list_circles`, polling) sengaja tidak dibatasi di database, karena itu menuntut tulis penghitung di setiap baca; batas platform Supabase yang melindungi sisi baca.
+- **Identitas IP** (`impas_private.client_key()`), hasil uji header pada project: `cf-connecting-ip` tidak bisa dipalsukan (permintaan klien yang membawanya ditolak 403), `sb-forwarded-for` ditimpa, sedangkan `x-forwarded-for` memuat nilai klien di **depan** dan IP asli di **belakang**. Urutan pakai: `cf-connecting-ip`, `sb-forwarded-for`, elemen terakhir `x-forwarded-for`; tidak pernah elemen pertama. IP di-hash sebelum menjadi nama bucket.
+- **Error**: "tidak ditemukan" kini memakai errcode `PT404` (HTTP 404). Klien memetakan `rate_limited:` ke `ApiError` berkode `rate_limited`.
+- **Keterbatasan**: pengguna di balik satu NAT berbagi jatah IP (batas dibuat longgar). Penghitung jendela tetap mengizinkan lonjakan di batas jendela. Batas per IP dan global belum diuji pada Supabase asli (butuh puluhan pembuatan circle); logikanya diuji di `memoryApi`.
+
 ## Pengujian
 
 - **Tes kontrak** `CircleApi`: buat/ambil circle, token salah, anggota, catatan, validasi, soft delete (item hilang dari hasil), token admin. Dijalankan selalu terhadap `memoryApi`, dan opsional terhadap Supabase asli (aktif hanya bila env tersedia; membuat circle uji lalu menghapusnya dengan soft delete). Menjalankannya pada project pengguna butuh persetujuan.
