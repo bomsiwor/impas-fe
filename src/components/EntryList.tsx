@@ -1,4 +1,5 @@
 import { formatRupiah } from '../lib/money'
+import { sortEntries } from '../lib/entryQuery'
 import type { Entry } from '../lib/types'
 import { RowMenu, type RowMenuItem } from './RowMenu'
 
@@ -9,6 +10,9 @@ type Props = {
   onRemove: (e: Entry) => void
   /** Tampilkan paling banyak N catatan terbaru. */
   limit?: number
+  /** Urutan sudah ditentukan pemanggil (mis. hasil sort/filter); jangan diurutkan ulang. */
+  ordered?: boolean
+  emptyText?: string
 }
 
 function describe(e: Entry, nameOf: (id: string) => string): string {
@@ -19,14 +23,10 @@ function describe(e: Entry, nameOf: (id: string) => string): string {
   return `${nameOf(e.payer)} membayar ${formatRupiah(e.total)}, dibagi rata ke ${e.participants.length} orang (${who})`
 }
 
-export function EntryList({ entries, nameOf, onEdit, onRemove, limit }: Props) {
-  if (entries.length === 0) return <p className="text-sm text-slate-500">Belum ada catatan.</p>
-  // Terbaru di atas: tanggal menurun, lalu urutan input terbalik.
-  const sorted = entries
-    .map((e, i) => ({ e, i }))
-    .sort((a, b) => b.e.date.localeCompare(a.e.date) || b.i - a.i)
-    .map((x) => x.e)
-    .slice(0, limit)
+export function EntryList({ entries, nameOf, onEdit, onRemove, limit, ordered, emptyText = 'Belum ada catatan.' }: Props) {
+  if (entries.length === 0) return <p className="text-sm text-slate-500">{emptyText}</p>
+  // Terbaru di atas, kecuali urutan sudah ditentukan pemanggil.
+  const sorted = (ordered ? entries : sortEntries(entries)).slice(0, limit)
 
   // Pelunasan tidak bisa diedit (arahnya terbalik dari form); hanya bisa dihapus.
   const menuItems = (e: Entry): RowMenuItem[] => [

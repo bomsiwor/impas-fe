@@ -8,6 +8,7 @@ import { BalanceBars } from './BalanceBars'
 import { ConfirmDialog } from './ConfirmDialog'
 import { EntryForm } from './EntryForm'
 import { EntryList } from './EntryList'
+import { HistoryTab } from './HistoryTab'
 import { MemberManager } from './MemberManager'
 import { Modal } from './Modal'
 import { PayDialog } from './PayDialog'
@@ -182,7 +183,8 @@ function CircleContent({ circle, onBack }: { circle: Circle; onBack: () => void 
               {addButton}
             </div>
             {addHint}
-            <EntryList entries={circle.entries} nameOf={nameOf} onEdit={(e) => setForm({ entry: e })} onRemove={setRemoving} />
+            <HistoryTab entries={circle.entries} members={circle.members} nameOf={nameOf}
+              onEdit={(e) => setForm({ entry: e })} onRemove={setRemoving} />
           </div>
         )}
 
