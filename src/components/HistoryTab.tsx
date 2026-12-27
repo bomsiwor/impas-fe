@@ -89,7 +89,7 @@ export function HistoryTab({ entries, members, nameOf, onEdit, onRemove }: Props
             onChange={(creditors) => set({ creditors })} />
           <PillMulti label="Debitur (yang berhutang)" members={members} value={query.debtors}
             onChange={(debtors) => set({ debtors })} />
-          <div className="mb-4 grid grid-cols-2 gap-3">
+          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block text-sm font-medium text-slate-700">
               Dari tanggal
               <input type="date" className={`${inputClass} mt-1`} value={query.from}
