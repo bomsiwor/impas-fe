@@ -134,6 +134,7 @@ export function useCircleSession(token: string): CircleSession {
       return err ? Promise.resolve(err) : run(go)
     }
     return {
+      renameCircle: (name) => run(() => api.renameCircle(token, name)),
       addMember: (name) => run(() => api.addMember(token, name)),
       renameMember: (id, name) => run(() => api.renameMember(token, id, name)),
       removeMember: (id) => run(() => api.removeMember(token, id)),

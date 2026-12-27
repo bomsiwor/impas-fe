@@ -3,6 +3,7 @@ import { todayISO } from '../lib/date'
 import type { Circle, Entry, EntryDraft } from '../lib/types'
 import { Field, inputClass } from './Field'
 import { PillMulti, PillSelect } from './Pills'
+import { RupiahInput } from './RupiahInput'
 
 type Props = {
   circle: Circle
@@ -68,8 +69,7 @@ export function EntryForm({ circle, initial, onSubmit, onClose }: Props) {
             onChange={(id) => { setTo(id); if (from === id) setFrom('') }} />
           <Field label="Jumlah">
             {(id) => (
-              <input id={id} type="number" min="1" step="1" inputMode="numeric" className={inputClass}
-                value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <RupiahInput id={id} value={amount} onChange={setAmount} />
             )}
           </Field>
         </>
@@ -78,8 +78,7 @@ export function EntryForm({ circle, initial, onSubmit, onClose }: Props) {
           <PillSelect label="Dibayar oleh" members={circle.members} value={payer} onChange={setPayer} />
           <Field label="Total">
             {(id) => (
-              <input id={id} type="number" min="1" step="1" inputMode="numeric" className={inputClass}
-                value={total} onChange={(e) => setTotal(e.target.value)} />
+              <RupiahInput id={id} value={total} onChange={setTotal} />
             )}
           </Field>
           <PillMulti label="Peserta (dibagi rata)" members={circle.members} value={participants} onChange={setParticipants} />

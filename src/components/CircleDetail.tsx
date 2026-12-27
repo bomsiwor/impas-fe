@@ -13,6 +13,7 @@ import { MemberManager } from './MemberManager'
 import { Modal } from './Modal'
 import { PayDialog } from './PayDialog'
 import { PresenceAvatars } from './PresenceAvatars'
+import { SingleFieldDialog } from './SingleFieldDialog'
 import { SettlementTable } from './SettlementTable'
 import { ShareButton } from './ShareButton'
 import { SlidingTabs, type TabItem } from './SlidingTabs'
@@ -101,6 +102,7 @@ function CircleContent({ circle, onBack }: { circle: Circle; onBack: () => void 
   const [form, setForm] = useState<{ entry?: Entry } | null>(null)
   const [paying, setPaying] = useState<Transfer | null>(null)
   const [removing, setRemoving] = useState<Entry | null>(null)
+  const [renaming, setRenaming] = useState(false)
 
   const names = useMemo(() => Object.fromEntries(circle.members.map((m) => [m.id, m.name])), [circle])
   const balances = useMemo(
@@ -144,7 +146,16 @@ function CircleContent({ circle, onBack }: { circle: Circle; onBack: () => void 
     <section>
       {backButton(onBack)}
       <div className="mb-2 flex items-start justify-between gap-3">
-        <h2 className="text-xl font-semibold text-slate-900">{circle.name}</h2>
+        <div className="flex min-w-0 items-center gap-1">
+          <h2 className="min-w-0 break-words text-xl font-semibold text-slate-900">{circle.name}</h2>
+          <button onClick={() => setRenaming(true)} aria-label="Ubah nama circle"
+            className="shrink-0 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M11 2.5l2.5 2.5L5.5 13l-3 .5.5-3L11 2.5z" />
+            </svg>
+          </button>
+        </div>
         <PresenceAvatars viewers={viewers} meId={me.id} />
       </div>
 
@@ -230,6 +241,17 @@ function CircleContent({ circle, onBack }: { circle: Circle; onBack: () => void 
           message={`Catatan "${removing.note}" akan dihapus dan saldo dihitung ulang.`}
           onClose={() => setRemoving(null)}
           onConfirm={() => confirmRemove(removing)}
+        />
+      )}
+      {renaming && (
+        <SingleFieldDialog
+          title="Ubah nama circle" label="Nama circle" placeholder="mis. Geng Kantor" submitLabel="Simpan"
+          initialValue={circle.name} onClose={() => setRenaming(false)}
+          onSubmit={async (name) => {
+            const err = await actions.renameCircle(name)
+            if (!err) toast.success(`Nama circle diubah menjadi "${name.trim()}"`)
+            return err
+          }}
         />
       )}
       {paying && (

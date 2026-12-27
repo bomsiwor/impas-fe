@@ -6,6 +6,7 @@ export type SessionStatus = 'loading' | 'ready' | 'error' | 'notFound'
 
 /** Semua aksi mengembalikan pesan error, atau null jika berhasil. */
 export type CircleActions = {
+  renameCircle: (name: string) => Promise<string | null>
   addMember: (name: string) => Promise<string | null>
   renameMember: (id: string, name: string) => Promise<string | null>
   removeMember: (id: string) => Promise<string | null>

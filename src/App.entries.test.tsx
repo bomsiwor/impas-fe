@@ -32,7 +32,7 @@ describe('catatan', () => {
 
     await user.click(within(table).getByRole('button', { name: 'Bayar' }))
     const pay = screen.getByRole('dialog')
-    expect((within(pay).getByLabelText('Nominal') as HTMLInputElement).value).toBe('50000')
+    expect((within(pay).getByLabelText('Nominal') as HTMLInputElement).value).toBe('Rp 50.000')
     await user.click(within(pay).getByRole('button', { name: 'Simpan pelunasan' }))
 
     await waitFor(() => expect(screen.queryByRole('table')).toBeNull())

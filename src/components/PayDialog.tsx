@@ -5,6 +5,7 @@ import { formatRupiah } from '../lib/money'
 import type { EntryDraft, Transfer } from '../lib/types'
 import { Field, inputClass } from './Field'
 import { Modal } from './Modal'
+import { RupiahInput } from './RupiahInput'
 
 type Props = {
   transfer: Transfer
@@ -23,7 +24,7 @@ export function PayDialog({ transfer, nameOf, onSubmit, onClose }: Props) {
     e.preventDefault()
     const n = Number(amount)
     if (!Number.isInteger(n) || n < 1 || n > transfer.amount) {
-      setError(`Nominal harus bilangan bulat antara 1 dan ${transfer.amount}`)
+      setError(`Nominal harus antara ${formatRupiah(1)} dan ${formatRupiah(transfer.amount)}`)
       return
     }
     setPending(true)
@@ -43,8 +44,7 @@ export function PayDialog({ transfer, nameOf, onSubmit, onClose }: Props) {
         </p>
         <Field label="Nominal">
           {(id) => (
-            <input id={id} type="number" min="1" step="1" className={inputClass} value={amount}
-              onChange={(e) => setAmount(e.target.value)} />
+            <RupiahInput id={id} value={amount} onChange={setAmount} />
           )}
         </Field>
         <Field label="Keterangan (opsional)">
