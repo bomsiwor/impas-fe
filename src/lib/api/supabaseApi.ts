@@ -7,7 +7,11 @@ type RpcError = { message?: string; code?: string } | null
 /** Pesan dari fungsi SQL berbentuk "not_found" atau "invalid: <pesan>". */
 function toApiError(error: NonNullable<RpcError>): ApiError {
   const msg = error.message ?? ''
-  if (msg.startsWith('not_found') || error.code === 'P0002') return new ApiError('not_found', 'Circle tidak ditemukan')
+  // PT404 = kode kustom PostgREST agar "tidak ditemukan" menjadi HTTP 404 (P0002 dipertahankan untuk kompatibilitas).
+  if (msg.startsWith('not_found') || error.code === 'P0002' || error.code === 'PT404') {
+    return new ApiError('not_found', 'Circle tidak ditemukan')
+  }
+  if (msg.startsWith('rate_limited:')) return new ApiError('rate_limited', msg.slice('rate_limited:'.length).trim())
   if (msg.startsWith('invalid:')) return new ApiError('invalid', msg.slice('invalid:'.length).trim())
   if (/fetch|network|failed|timeout/i.test(msg) || !error.code) return new ApiError('network', 'Tidak ada koneksi ke server')
   return new ApiError('invalid', 'Terjadi kesalahan di server')

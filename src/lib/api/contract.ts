@@ -148,6 +148,37 @@ export function runContract(label: string, make: () => CircleApi, opts: { skip?:
       expect((await api.getCircle(token)).entries).toEqual([])
     })
 
+    it('batas jumlah anggota per circle', async () => {
+      const { token, snap } = await withMembers('Anggota 1')
+      expect(snap.members).toHaveLength(1)
+      for (let i = 2; i <= 50; i++) await api.addMember(token, `Anggota ${i}`)
+      await rejects(api.addMember(token, 'Anggota 51'), 'invalid', 'batas 50 anggota')
+      expect((await api.getCircle(token)).members).toHaveLength(50)
+    }, 120_000)
+
+    it('batas penulisan per menit per circle (rate limit)', async () => {
+      const { token, snap } = await withMembers('Ani') // 1 penulisan
+      const id = snap.members[0].id
+      let ok = 1
+      let blocked: unknown = null
+      // Jendela tetap per menit: bisa terlewati sekali di tengah loop, jadi beri ruang dua jendela.
+      for (let i = 0; i < 300 && !blocked; i++) {
+        try {
+          await api.renameMember(token, id, i % 2 ? 'Ani' : 'Anita')
+          ok++
+        } catch (e) {
+          blocked = e
+        }
+      }
+      expect(blocked).toBeInstanceOf(ApiError)
+      expect((blocked as ApiError).code).toBe('rate_limited')
+      expect(ok).toBeGreaterThanOrEqual(100)
+      expect(ok).toBeLessThanOrEqual(240)
+      // Circle lain tidak terpengaruh.
+      const other = await withMembers('Budi')
+      expect(other.snap.members).toHaveLength(1)
+    }, 180_000)
+
     it('hapus circle hanya dengan token admin (soft delete)', async () => {
       const c = await fresh('contract-del')
       await rejects(api.deleteCircle(c.accessToken), 'not_found') // token akses tidak cukup

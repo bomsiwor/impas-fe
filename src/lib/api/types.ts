@@ -1,6 +1,6 @@
 import type { Circle, EntryDraft } from '../types'
 
-export type ApiErrorCode = 'not_found' | 'invalid' | 'network'
+export type ApiErrorCode = 'not_found' | 'invalid' | 'rate_limited' | 'network'
 
 export class ApiError extends Error {
   code: ApiErrorCode
